@@ -1,0 +1,95 @@
+/* Everything outside the tree intentionally uses basic browser styling. */
+body { max-width: 1160px; margin: 32px auto; padding: 0 24px; color: #171717; background: white; font-size: 16px; }
+header { margin-bottom: 40px; }
+h1 { margin-bottom: 8px; }
+header p { max-width: 680px; line-height: 1.5; }
+a { color: #0000ee; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #315eb3; outline-offset: 3px; }
+section { scroll-margin-top: 24px; }
+.toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#graph-count, #experience-count { font-size: 14px; font-weight: normal; color: #555; }
+button[aria-pressed="true"] { font-weight: bold; }
+#sample-notice { font-size: 14px; color: #555; }
+.tree-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; align-items: start; }
+.graph-column { min-width: 0; }
+.graph-stage { height: 660px; position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+.graph-stage:active { cursor: grabbing; }
+#tree { width: 100%; height: 100%; user-select: none; }
+.orbit { fill: none; stroke: #eee; stroke-dasharray: 1 8; }
+.tree-link { fill: none; stroke-width: 1.5; opacity: .5; transition: opacity .15s, stroke-width .15s; }
+.tree-link.highlight { stroke-width: 3; opacity: 1; }
+.node { cursor: pointer; }
+.node circle { stroke: white; stroke-width: 2; transition: r .15s; }
+.node:hover circle, .node:focus-visible circle, .node.is-selected circle { stroke: #171717; stroke-width: 2; }
+.node text { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; fill: #444; }
+.node.root-domain text, .node.is-selected text { font-weight: bold; fill: #171717; }
+.center-name { font-family: Georgia, 'Times New Roman', serif; font-size: 21px; fill: white; }
+.center-caption { font-family: monospace; font-size: 10px; fill: #ddd; letter-spacing: 1px; }
+.graph-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+#legend { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 14px; }
+#legend span { display: flex; align-items: center; gap: 6px; }
+#legend i { width: 7px; height: 7px; border-radius: 50%; }
+.zoom-controls { white-space: nowrap; }
+.tree-help { font-size: 14px; color: #555; }
+.timeline { margin-top: 24px; font-size: 14px; }
+.timeline input { display: block; width: 100%; margin: 12px 0 5px; accent-color: #444; }
+.timeline-ends { display: flex; justify-content: space-between; color: #555; }
+#skill-detail { padding-top: 70px; line-height: 1.5; overflow-wrap: anywhere; }
+#skill-detail h3 { margin-top: 0; font-size: 21px; }
+#skill-detail h4 { margin: 6px 0; font-size: 16px; }
+#skill-detail p { margin-top: 8px; }
+.detail-stat { margin: 24px 0; }
+.detail-stat b { font-size: 25px; margin-right: 5px; }
+.detail-evidence { margin: 24px 0; }
+.detail-evidence > span, .detail-evidence p, .detail-tip { font-size: 14px; color: #555; }
+.detail-evidence button { font: inherit; color: #0000ee; background: none; border: none; text-decoration: underline; padding: 0; text-align: left; }
+#experience { margin-top: 50px; }
+.experience-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 24px; padding: 20px 0; border-top: 1px solid #ddd; }
+.experience-date { font-size: 14px; color: #555; padding-top: 4px; }
+.experience-row h3 { margin: 0 0 5px; font-size: 19px; }
+.organization { margin: 0 0 12px; color: #555; font-size: 14px; }
+.description { white-space: pre-line; line-height: 1.5; margin-top: 8px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.experience-actions { display: flex; align-items: start; gap: 12px; font-size: 14px; }
+.experience-actions a { white-space: nowrap; }
+footer { margin-top: 40px; border-top: 1px solid #ddd; padding-top: 10px; font-size: 14px; color: #555; }
+#skill-list { min-height: 450px; padding: 20px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.skill-group h3 { margin-top: 0; }
+.skill-group ul { padding-left: 20px; }
+.skill-group li { margin: 10px 0; }
+.skill-group button { font: inherit; background: none; border: 0; color: #0000ee; text-decoration: underline; padding: 0; text-align: left; }
+.skill-group button span { color: #666; font-size: 13px; margin-left: 6px; }
+#graph-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+dialog { max-width: 560px; width: calc(100% - 64px); max-height: 85vh; padding: 24px; border: 1px solid #555; }
+dialog::backdrop { background: #0005; }
+dialog h2 { margin-top: 0; }
+.dialog-heading { display: flex; justify-content: space-between; align-items: start; }
+form label { display: block; margin: 16px 0 6px; }
+form input:not([type=hidden]), form textarea { box-sizing: border-box; display: block; width: 100%; padding: 7px; font: 16px/1.4 system-ui, sans-serif; }
+textarea { resize: vertical; }
+#skills-help { font-size: 14px; line-height: 1.4; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; margin-top: 24px; }
+#delete-experience { margin-right: auto; }
+#toast { position: fixed; bottom: 20px; right: 20px; max-width: min(440px, calc(100% - 64px)); background: white; border: 1px solid black; padding: 12px 16px; z-index: 100; }
+@media (max-width: 800px) {
+  .tree-layout { grid-template-columns: 1fr; gap: 10px; }
+  #skill-detail { padding-top: 15px; border-top: 1px solid #ddd; }
+  .graph-stage { height: 590px; }
+}
+@media (max-width: 500px) {
+  body { padding: 0 16px; margin: 24px auto; }
+  header { margin-bottom: 32px; }
+  .toolbar { gap: 12px; }
+  #graph-count { width: 100%; }
+  .graph-stage { height: 440px; }
+  #tree { width: 620px; position: absolute; left: 50%; transform: translateX(-50%); }
+  #legend { font-size: 12px; gap: 8px; }
+  .experience-row { grid-template-columns: 1fr auto; gap: 8px; }
+  .experience-main { grid-column: 1 / -1; grid-row: 2; }
+  .experience-actions { grid-column: 2; grid-row: 1; }
+  .form-row, #skill-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
