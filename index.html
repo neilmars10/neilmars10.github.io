@@ -28,7 +28,17 @@
           <div id="skill-list" hidden></div>
           <div class="graph-bottom"><div id="legend"></div><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button> <button id="zoom-reset">Fit</button> <button id="zoom-in" aria-label="Zoom in">+</button></div></div>
           <p class="tree-help">Click a skill to see its experiences. Drag to move; use +/− to zoom.</p>
-          <div class="timeline"><label for="timeline">Timeline: </label><output id="timeline-value" for="timeline">All experiences</output><input type="range" id="timeline" min="0" max="0" value="0"><div class="timeline-ends"><span id="timeline-first">Beginning</span><span>Today</span></div></div>
+          <div class="timeline">
+            <div class="timeline-heading"><label for="timeline">Timeline</label><button id="timeline-today" type="button">Today</button></div>
+            <div class="date-wheel" id="date-wheel">
+              <input class="wheel-input" type="range" id="timeline" min="0" max="0" value="0" aria-describedby="timeline-help">
+              <div class="date-wheel-selection" aria-hidden="true"></div>
+              <div class="date-wheel-items" id="date-wheel-items" aria-hidden="true"></div>
+            </div>
+            <output class="visually-hidden" id="timeline-value" for="timeline">Today</output>
+            <div class="timeline-ends"><span id="timeline-first">Dec 2006</span><label class="timeline-jump" for="timeline-jump">Jump to month <input type="month" id="timeline-jump"></label><span>Today</span></div>
+            <p id="timeline-help" class="timeline-help">Drag or scroll to travel through the months. Use arrow keys for months, Shift + arrow keys for years. Undated experiences appear at Today.</p>
+          </div>
         </div>
         <aside id="skill-detail" aria-live="polite"></aside>
       </div>
@@ -42,6 +52,7 @@
   <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Continue?</h2><p id="confirm-text"></p><div class="dialog-actions"><button value="cancel">Cancel</button><button value="confirm">Continue</button></div></form></dialog>
   <script src="content.js"></script>
   <script src="portfolio-data.js"></script>
+  <script src="timeline.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

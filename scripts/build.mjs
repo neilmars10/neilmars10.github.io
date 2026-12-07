@@ -9,7 +9,8 @@ export async function buildSite({workbookPath=path.join(root,'portfolio.xlsx'), 
   const content = await readPortfolioWorkbook(workbookPath);
   const serialized = globalThis.PortfolioData.serialize(content);
   await fs.mkdir(outputDirectory,{recursive:true});
-  for (const file of ['index.html','app.js','styles.css','portfolio-data.js']) await fs.copyFile(path.join(root,file),path.join(outputDirectory,file));
+  for (const file of ['index.html','app.js','styles.css','portfolio-data.js','timeline.js']) await fs.copyFile(path.join(root,file),path.join(outputDirectory,file));
+  await fs.cp(path.join(root,'assets'),path.join(outputDirectory,'assets'),{recursive:true});
   await fs.writeFile(path.join(outputDirectory,'content.js'),serialized);
   await fs.writeFile(path.join(outputDirectory,'_headers'),'/*.js\n  Cache-Control: public, max-age=0, must-revalidate\n');
   // Keep the double-clickable local preview in sync, too. This generated file
