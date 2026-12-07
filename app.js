@@ -1,18 +1,10 @@
 'use strict';
 (() => {
   const KEY = 'neil-portfolio-v1';
-  const LINKEDIN = 'https://www.linkedin.com/in/neilmarquez';
-  const INITIAL = {
-    version: 1,
-    profile: {name: 'Neil Marquez', intro: 'MIT AeroAstro, Class of 2029. Projects, experiences, and what I’m learning.'},
-    noticeDismissed: false,
-    experiences: [
-      {id: 'mit-education', title: 'MIT AeroAstro · Class of 2029', organization: 'Massachusetts Institute of Technology', date: '', description: 'Studying aeronautics and astronautics at MIT. Class of 2029.', skills: ['Aerospace / AeroAstro'], link: LINKEDIN},
-      {id: 'balloon-project', title: 'High-Altitude Balloon', organization: 'MIT · 16.00', date: '2025-12', description: 'High-altitude balloon project, August–December 2025. More project details coming soon.', skills: ['Aerospace / Flight projects / High-altitude balloons'], link: LINKEDIN},
-      {id: 'matlab-certification', title: 'MATLAB Certified', organization: 'MATLAB Coding', date: '2024-05', description: 'MATLAB certification issued in May 2024.', skills: ['Computing / Programming / MATLAB'], link: LINKEDIN},
-      {id: 'languages', title: 'Languages', organization: '', date: '', description: 'English: native or bilingual proficiency. Chinese: professional working proficiency. Spanish: limited working proficiency.', skills: ['Communication / Languages / English', 'Communication / Languages / Chinese', 'Communication / Languages / Spanish'], link: LINKEDIN}
-    ]
-  };
+  const INITIAL = window.PORTFOLIO_CONTENT;
+  // Draft editing is local to this browser. The default public view always uses content.js.
+  const EDITING = window.location.protocol === 'file:' || new URLSearchParams(window.location.search).get('edit') === '1';
+  document.documentElement.dataset.editing = String(EDITING);
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,8 +13,7 @@
   const normalize = s => s.normalize('NFKC').toLocaleLowerCase('en-US');
   const pathKey = path => path.map(normalize).join('/');
   const safeLink = value => {try {const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : '';} catch {return '';}};
-  const cloneInitial = () => JSON.parse(JSON.stringify(INITIAL));
-  let data = cloneInitial(), storageFailed = false;
+  let data, storageFailed = false;
   function validate(value) {
     if (!value || value.version !== 1 || typeof value.profile?.name !== 'string' || !value.profile.name.trim() || value.profile.name.length > 60 || typeof value.profile.intro !== 'string' || value.profile.intro.length > 500 || !Array.isArray(value.experiences) || value.experiences.length > 300) throw new Error('This file is not a supported portfolio backup.');
     const ids = new Set();
@@ -46,11 +37,20 @@
       return parts;
     }).filter(parts => {const key = pathKey(parts); if(seen.has(key)) return false; seen.add(key); return true;}).map(parts => parts.join(' / '));
   }
-  try {const saved = localStorage.getItem(KEY); if (saved) data = validate(JSON.parse(saved));} catch {storageFailed = true;}
+  try {data = validate(INITIAL);}
+  catch (error) {
+    $('#intro').textContent = 'The website content could not be loaded. Check content.js for missing fields or syntax errors.';
+    console.error(error);
+    return;
+  }
+  if (EDITING) {
+    try {const saved = localStorage.getItem(KEY); if (saved) data = validate(JSON.parse(saved));} catch {storageFailed = true;}
+  }
   let selected = '', treeData, timelineCount = data.experiences.filter(e=>e.date).length, listMode = false;
   let zoom = 1, pan = {x:0,y:0}, toastTimer;
   function toast(message) {$('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('#toast').hidden=true, 6500);}
   function persist() {
+    if (!EDITING) return false;
     try {localStorage.setItem(KEY, JSON.stringify(data)); storageFailed = false; return true;}
     catch {storageFailed = true; toast('Browser storage is unavailable. Export your content before closing the page.'); return false;}
   }
@@ -83,7 +83,7 @@
     $$('[data-name]').forEach(el=>el.textContent=data.profile.name);
     $('#intro').textContent=data.profile.intro;
     document.title=data.profile.name;
-    $('#sample-notice').hidden=data.noticeDismissed;
+    $('#sample-notice').hidden=!EDITING||data.noticeDismissed;
   }
   function render() {
     renderProfile();
@@ -131,19 +131,20 @@
       return;
     }
     const evidence=visible.filter(e=>node.evidence.has(e.id)).sort((a,b)=>b.date.localeCompare(a.date));
-    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3><p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4><button data-edit="${esc(e.id)}">${esc(e.title)}</button></h4><p>${esc(e.organization)}</p></div>`).join('')}<p class="detail-tip">To develop this skill, add an experience with this path:<br>${esc(node.path.join(' / '))}</p>`;
+    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3><p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4>${EDITING?`<button data-edit="${esc(e.id)}">${esc(e.title)}</button>`:`<a href="#experience-${esc(encodeURIComponent(e.id))}">${esc(e.title)}</a>`}</h4><p>${esc(e.organization)}</p></div>`).join('')}${EDITING?`<p class="detail-tip">To develop this skill, add an experience with this path:<br>${esc(node.path.join(' / '))}</p>`:''}`;
   }
 
   function renderExperiences() {
     const all=[...data.experiences].sort((a,b)=>(b.date||'0000').localeCompare(a.date||'0000'));
     $('#experience-count').textContent=all.length+' '+(all.length===1?'experience':'experiences');
-    $('#experience-list').innerHTML=all.length?all.map(e=>`<article class="experience-row"><div class="experience-date">${esc(dateLabel(e.date))}</div><div class="experience-main"><h3>${esc(e.title)}</h3>${e.organization?`<p class="organization">${esc(e.organization)}</p>`:''}<p class="description">${esc(e.description)}</p><div class="tags">${e.skills.map(s=>`<button class="tag" data-skill="${esc(pathKey(s.split('/').map(x=>x.trim())))}" title="${esc(s)}">${esc(s.split('/').at(-1).trim())}</button>`).join('')}</div></div><div class="experience-actions">${safeLink(e.link)?`<a href="${esc(safeLink(e.link))}" target="_blank" rel="noopener noreferrer">View source</a>`:''}<button data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.title)}">Edit</button></div></article>`).join(''):'<p class="empty-experiences">Your next chapter starts here. Add an experience to plant your first skills.</p>';
+    $('#experience-list').innerHTML=all.length?all.map(e=>`<article class="experience-row" id="experience-${esc(e.id)}"><div class="experience-date">${esc(dateLabel(e.date))}</div><div class="experience-main"><h3>${esc(e.title)}</h3>${e.organization?`<p class="organization">${esc(e.organization)}</p>`:''}<p class="description">${esc(e.description)}</p><div class="tags">${e.skills.map(s=>`<button class="tag" data-skill="${esc(pathKey(s.split('/').map(x=>x.trim())))}" title="${esc(s)}">${esc(s.split('/').at(-1).trim())}</button>`).join('')}</div></div><div class="experience-actions">${safeLink(e.link)?`<a href="${esc(safeLink(e.link))}" target="_blank" rel="noopener noreferrer">View source</a>`:''}${EDITING?`<button data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.title)}">Edit</button>`:''}</div></article>`).join(''):'<p class="empty-experiences">Your next chapter starts here. Add an experience to plant your first skills.</p>';
   }
   function chooseSkill(key) {
     if(!treeData.map.has(key)){timelineCount=datedExperiences().length;render();}
     selected=key;renderGraph();renderDetail();
   }
   function openExperience(id) {
+    if (!EDITING) return;
     const e=data.experiences.find(e=>e.id===id);
     $('#experience-form').reset();$('#experience-id').value=e?.id||'';
     $('#form-title').textContent=e?'Edit experience':'Add an experience';
@@ -172,6 +173,7 @@
   $$('.close-dialog,.cancel-dialog').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
   $('#experience-form').addEventListener('submit',event=>{
     event.preventDefault();
+    if (!EDITING) return;
     try {
       const id=$('#experience-id').value||('experience-'+Date.now()+'-'+Math.random().toString(36).slice(2,8));
       const experience={id,title:$('#exp-title').value.trim(),organization:$('#exp-org').value.trim(),date:$('#exp-date').value,description:$('#exp-description').value.trim(),skills:parseSkills($('#exp-skills').value),link:$('#exp-link').value.trim()};
@@ -198,6 +200,14 @@
   stage.addEventListener('pointerdown',event=>{if(event.target.closest('.node')||event.target.closest('button'))return;const point=svgPoint(event);drag={id:event.pointerId,start:point,pan:{...pan}};stage.setPointerCapture(event.pointerId);});
   stage.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;const p=svgPoint(event);pan={x:drag.pan.x+p.x-drag.start.x,y:drag.pan.y+p.y-drag.start.y};transformGraph();});
   stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
+  $('#download-content').addEventListener('click',()=>{
+    if (!EDITING) return;
+    const published={...data,noticeDismissed:false};
+    const text='// Profile and experiences for neilmarquez.com.\nwindow.PORTFOLIO_CONTENT = '+JSON.stringify(published,null,2)+';\n';
+    const blob=new Blob([text],{type:'text/javascript;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='content.js';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast('Replace content.js in your website folder with this download, then commit and push it to publish.');
+  });
   $('#export-data').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='neil-marquez-portfolio.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Portfolio backup exported. Keep it with your website files.');});
   $('#import-data').addEventListener('click',()=>$('#import-file').click());
   $('#import-file').addEventListener('change',async event=>{

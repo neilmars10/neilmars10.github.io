@@ -93,3 +93,5 @@ textarea { resize: vertical; }
   .form-row, #skill-list { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+html:not([data-editing="true"]) .editor-only { display: none !important; }
