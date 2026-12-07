@@ -18,7 +18,7 @@
     <section id="skills" aria-labelledby="tree-title">
       <h2 id="tree-title">Skill tree</h2>
       <p class="toolbar"><button class="editor-only" id="add-experience">Add experience</button> <span class="view-controls"><button id="graph-view" aria-pressed="true">Tree</button> <button id="list-view" aria-pressed="false">List</button></span> <span id="graph-count"></span></p>
-      <p class="editor-only" id="sample-notice">Draft editor: changes stay in this browser. Download content.js, replace that file in your website folder, and push to publish. <button id="dismiss-notice">Dismiss</button></p>
+      <p class="editor-only" id="sample-notice">Legacy browser draft. Your Excel workbook is the publishing source. These draft changes do not update the workbook. <button id="dismiss-notice">Dismiss</button></p>
       <div class="tree-layout">
         <div class="graph-column">
           <div class="graph-stage" id="graph-stage">
@@ -35,12 +35,13 @@
     </section>
     <section id="experience" aria-labelledby="experience-title"><h2 id="experience-title">Experience <small id="experience-count"></small></h2><div id="experience-list"></div></section>
   </main>
-  <footer class="editor-only"><p><button id="download-content">Download content.js</button> <button id="export-data">Export content</button> <button id="import-data">Import content</button></p><p>Draft changes are saved in this browser. Download content.js to publish them through GitHub.</p><input type="file" id="import-file" accept="application/json,.json" hidden></footer>
+  <footer class="editor-only"><p><button id="download-content">Download content.js</button> <button id="export-data">Export content</button> <button id="import-data">Import content</button></p><p>For the Excel workflow, edit portfolio.xlsx and push it to GitHub. Browser drafts are separate backups.</p><input type="file" id="import-file" accept="application/json,.json" hidden></footer>
   <div id="toast" role="status" hidden></div>
   <dialog id="experience-dialog"><form id="experience-form"><div class="dialog-heading"><h2 id="form-title">Add an experience</h2><button type="button" class="close-dialog" aria-label="Close">×</button></div><p>A project, role, course, or something that taught you something.</p><input type="hidden" id="experience-id"><label for="exp-title">Title</label><input id="exp-title" required maxlength="120" placeholder="High-altitude balloon"><div class="form-row"><div><label for="exp-org">Organization or context</label><input id="exp-org" maxlength="120" placeholder="MIT · 16.00"></div><div><label for="exp-date">Date (optional)</label><input type="month" id="exp-date" min="1900-01" max="2100-12"></div></div><label for="exp-description">What did you do or learn?</label><textarea id="exp-description" rows="3" maxlength="2000"></textarea><label for="exp-skills">Skills</label><p id="skills-help">One path per line. Use / to make a branch. Reuse a path to add evidence to an existing skill.</p><textarea id="exp-skills" required rows="5" aria-describedby="skills-help" placeholder="Engineering / Mechanical design / CAD&#10;Computing / Programming / Python"></textarea><label for="exp-link">Link (optional)</label><input type="url" id="exp-link" placeholder="https://..."><div class="dialog-actions"><button type="button" id="delete-experience" hidden>Delete experience</button><button type="button" class="cancel-dialog">Cancel</button><button type="submit">Save experience</button></div></form></dialog>
   <dialog id="profile-dialog"><form id="profile-form"><div class="dialog-heading"><h2>Edit profile</h2><button type="button" class="close-dialog" aria-label="Close">×</button></div><label for="profile-name">Name</label><input id="profile-name" required maxlength="60"><label for="profile-intro">Introduction</label><textarea id="profile-intro" required rows="4" maxlength="500"></textarea><div class="dialog-actions"><button type="button" class="cancel-dialog">Cancel</button><button type="submit">Save profile</button></div></form></dialog>
   <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Continue?</h2><p id="confirm-text"></p><div class="dialog-actions"><button value="cancel">Cancel</button><button value="confirm">Continue</button></div></form></dialog>
   <script src="content.js"></script>
+  <script src="portfolio-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

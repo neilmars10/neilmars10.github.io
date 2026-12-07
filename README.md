@@ -1,83 +1,66 @@
 # Neil Marquez’s website
 
-A basic HTML website with an interactive skill tree. No packages or build step are needed.
+## Update your website in Excel
 
-## Update the tree
+Open **portfolio.xlsx** in this folder. It is the source for your website content.
 
-Edit **content.js**. It contains your profile and an `experiences` list. Add an entry to that list like this (replace the example with your actual work):
+- **Experiences:** add a row or edit an existing row. A title and at least one skill are required. Leave ID blank for a new experience; existing IDs keep links stable.
+- **Skills:** separate paths with semicolons or line breaks. For example, `Engineering / Mechanical design / CAD; Computing / Programming / MATLAB`.
+- **Date:** enter an Excel date or `YYYY-MM`. A blank date remains undated.
+- **Publish:** `Yes` or blank includes the experience; `No` excludes it from the website.
+- **Profile:** edit your name and introduction.
 
-```js
-{
-  "id": "my-new-project",
-  "title": "My project title",
-  "organization": "Team or organization",
-  "date": "2026-12",
-  "description": "What I built, contributed, or learned.",
-  "skills": [
-    "Engineering / Mechanical design / CAD",
-    "Computing / Programming / MATLAB"
-  ],
-  "link": ""
-}
-```
+Save and close the workbook, then commit and push **portfolio.xlsx**. Once the one-time Cloudflare setup below is complete, Cloudflare reads the workbook and rebuilds the tree. Existing paths gain another supporting experience; new paths create branches. Excel formulas in text fields are not supported. Normal cell values, wrapped text, links, and actual Excel dates are supported.
 
-Separate entries with commas. Keep each `id` unique. Dates use `YYYY-MM`; use `""` if undated. Links and organizations can also be `""`. A skill path supports up to four levels, separated by `/`. Reusing a path adds evidence to that skill; a new path grows a new branch. The tree’s counts and experience list update from this file automatically.
+You can add rows below the initial table without changing any code. Blank rows are ignored. A missing title, invalid date, duplicate ID, or missing skill stops the build with a message naming the worksheet row to fix.
 
-To preview, double-click **index.html**. File previews open a browser draft editor. A regular hosted visit always loads **content.js**, so old browser drafts cannot hide published updates.
-
-If your local preview shows an old draft, import your exported current content or use a fresh browser. Draft changes never replace the published file automatically. You can use **Download content.js** in the editor and replace the file in this folder with the download. Export content / Import content still support JSON backups. To recover drafts made on the live site, visit `https://neilmarquez.com/?edit=1` in the same browser. This is a local draft mode, not an authenticated admin area; it cannot publish or change anyone else’s view.
-
-## Push changes from this Mac
-
-This folder is a Git clone of https://github.com/neilmars10/neilmars10.github.io.
-
-Open Terminal and run:
+In GitHub Desktop, review the workbook change, enter a summary, commit, and push. Or, from this folder in Terminal:
 
 ```sh
-cd /Users/neil/Documents/ChatGPT/Career/neilmars10.github.io
-git status
-```
-
-For the first upload of this file-based setup:
-
-```sh
-git add content.js app.js index.html styles.css README.md .gitignore
-git commit -m "Move portfolio content into an editable file"
-git push origin main
-```
-
-After that, when you edit content.js:
-
-```sh
-git pull --ff-only
-git add content.js
+git add portfolio.xlsx
 git commit -m "Update portfolio experiences"
 git push origin main
 ```
 
-Pull before you start editing if you also change files on GitHub or another computer. If Git reports a conflict or rejects the push, resolve it before pushing; do not force-push.
+Pull the latest changes before editing if you also use another computer or edit on GitHub. Keep your Excel workbook saved in this repository folder rather than a separate Downloads copy. Excel lock files are ignored automatically.
 
-Git needs a configured name/email and GitHub authentication. If prompted for your identity, use your own name and the commit email from https://github.com/settings/emails (a GitHub no-reply email is fine):
+## One-time Cloudflare setup
+
+In Cloudflare, open **Workers & Pages > neilmars10-github-io > Settings > Builds**. Retain the repository **neilmars10/neilmars10.github.io** and production branch **main**. Set:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy --assets=./dist` |
+| Root directory | Repository root |
+
+Cloudflare installs the dependencies declared in package.json before the build. The build reads portfolio.xlsx, validates it, and creates the public website inside dist/. Deploy that folder. The source workbook and development files are not copied into dist/.
+
+If an old deploy command includes `--assets=.` or `--assets=./`, change it to `--assets=./dist`. Keep your existing custom-domain connection to neilmarquez.com. If you use Cloudflare preview builds for branches, set their command to `npx wrangler preview --assets=./dist` as well so previews use the generated website.
+
+Do this setup when enabling the Excel workflow, then trigger/retry a deployment of the Excel workflow commit. Builds must run before deploying. A successful deployment makes the workbook changes visible to everyone. A failed build leaves the previous successful deployment live.
+
+Cloudflare reference: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
+
+## Local preview and checks
+
+With Node.js 20+ and dependencies installed, run:
 
 ```sh
-git config user.name "Neil Marquez"
-git config user.email "YOUR_GITHUB_COMMIT_EMAIL"
+npm run build
 ```
 
-For an easier sign-in flow, use GitHub Desktop: sign in, choose File > Add Local Repository, and select this folder. Review changes, enter a summary, click Commit to main, then Push origin. GitHub account passwords do not work as Git HTTPS passwords; command-line users can authenticate through GitHub CLI or a supported credential manager instead.
+Then double-click **dist/index.html** to preview the generated website. Building also refreshes the root content.js for the original local preview. Run `npm test` to verify workbook imports and validation.
 
-## Let Cloudflare publish each push
-
-In Cloudflare, open Workers & Pages > neilmars10-github-io > Settings > Builds.
-Check that the repository is **neilmars10/neilmars10.github.io**, the production branch is **main**, and automatic production deployments are enabled. If not connected, choose Connect and follow Cloudflare’s prompts, retaining the existing working static-site deployment settings. The app remains plain HTML/CSS/JS.
-
-A successful push starts a deployment when this integration is enabled. Changes appear on neilmarquez.com after the deployment succeeds; publication is not instantaneous. Check the Worker’s build history if a change does not appear. Refresh the page after a successful deployment. Upload content.js with the HTML/CSS/JS whenever deploying manually.
+The regular website always uses the generated file; old browser drafts cannot override published Excel updates. The old draft editor remains available with `?edit=1` for recovering earlier browser drafts, but those changes do not update the Excel workbook and will not publish through the Excel workflow.
 
 ## Files
 
-- content.js — profile and experiences; edit this for normal content updates
-- app.js — tree logic and optional local draft editor
-- index.html — page structure
-- styles.css — minimal styles
+- **portfolio.xlsx** — edit this for experiences and profile changes
+- **content.js** — generated website data; the next Excel build replaces manual edits
+- **scripts/workbook.mjs** — typed Excel reader and row validation
+- **scripts/build.mjs** — builds the public website into dist/
+- **portfolio-data.js** — shared content validation
+- **index.html**, **app.js**, **styles.css** — basic website and interactive tree
 
-Starting content was supplied by Neil and his public LinkedIn profile. Skill categories organize that information and do not assert unlisted technical accomplishments.
+Starting content was preserved from the existing website, using Neil’s supplied details and public LinkedIn profile. The workbook’s skill categories organize that information without asserting additional accomplishments.
