@@ -1,5 +1,4 @@
-// Edit your profile and experiences here. Each experience needs a unique id.
-// Skill paths use / to form branches. Save this file, commit, and push to publish.
+// Generated from portfolio.xlsx. Edit the workbook, then build the website.
 window.PORTFOLIO_CONTENT = {
   "version": 1,
   "profile": {

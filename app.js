@@ -3,7 +3,7 @@
   const KEY = 'neil-portfolio-v1';
   const INITIAL = window.PORTFOLIO_CONTENT;
   // Draft editing is local to this browser. The default public view always uses content.js.
-  const EDITING = window.location.protocol === 'file:' || new URLSearchParams(window.location.search).get('edit') === '1';
+  const EDITING = new URLSearchParams(window.location.search).get('edit') === '1';
   document.documentElement.dataset.editing = String(EDITING);
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
@@ -14,29 +14,7 @@
   const pathKey = path => path.map(normalize).join('/');
   const safeLink = value => {try {const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : '';} catch {return '';}};
   let data, storageFailed = false;
-  function validate(value) {
-    if (!value || value.version !== 1 || typeof value.profile?.name !== 'string' || !value.profile.name.trim() || value.profile.name.length > 60 || typeof value.profile.intro !== 'string' || value.profile.intro.length > 500 || !Array.isArray(value.experiences) || value.experiences.length > 300) throw new Error('This file is not a supported portfolio backup.');
-    const ids = new Set();
-    const experiences = value.experiences.map(e => {
-      if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || typeof e.title !== 'string' || !e.title.trim() || e.title.length > 120 || typeof e.organization !== 'string' || e.organization.length > 120 || typeof e.description !== 'string' || e.description.length > 2000 || typeof e.date !== 'string' || (e.date && !/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(e.date)) || !Array.isArray(e.skills) || !e.skills.length || e.skills.length > 24 || typeof e.link !== 'string') throw new Error('An experience in this backup is invalid.');
-      ids.add(e.id);
-      const skills = parseSkills(e.skills.join('\n'));
-      return {id:e.id, title:e.title.trim(), organization:e.organization.trim(), description:e.description.trim(), date:e.date, skills, link:safeLink(e.link)};
-    });
-    const clean = {version:1, profile:{name:value.profile.name.trim(), intro:value.profile.intro.trim()}, experiences, noticeDismissed:!!value.noticeDismissed};
-    if (buildTree(experiences).nodes.length > 500) throw new Error('Please keep the tree to 500 skills or fewer.');
-    return clean;
-  }
-  function parseSkills(text) {
-    const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
-    if (!lines.length || lines.length > 24) throw new Error('Add between 1 and 24 skill paths.');
-    const seen = new Set();
-    return lines.map(line => {
-      const parts = line.split('/').map(s => s.trim());
-      if (parts.length > 4 || parts.some(s => !s || s.length > 45)) throw new Error('Use up to four levels per skill path, with 1–45 characters per level.');
-      return parts;
-    }).filter(parts => {const key = pathKey(parts); if(seen.has(key)) return false; seen.add(key); return true;}).map(parts => parts.join(' / '));
-  }
+  const {validate, parseSkills} = window.PortfolioData;
   try {data = validate(INITIAL);}
   catch (error) {
     $('#intro').textContent = 'The website content could not be loaded. Check content.js for missing fields or syntax errors.';

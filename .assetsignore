@@ -1,0 +1,14 @@
+portfolio.xlsx
+~$*.xlsx
+*.inspect.ndjson
+scripts/
+tests/
+node_modules/
+.git/
+.wrangler/
+dist/
+README.md
+package.json
+pnpm-lock.yaml
+.gitignore
+.DS_Store
