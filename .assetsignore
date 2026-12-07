@@ -10,5 +10,7 @@ dist/
 README.md
 package.json
 pnpm-lock.yaml
+pnpm-workspace.yaml
+wrangler.jsonc
 .gitignore
 .DS_Store
