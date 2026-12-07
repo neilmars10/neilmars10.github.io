@@ -30,15 +30,15 @@ In Cloudflare, open **Workers & Pages > neilmars10-github-io > Settings > Builds
 
 | Setting | Value |
 | --- | --- |
-| Build command | `npm run build` |
-| Deploy command | `npx wrangler deploy --assets=./dist` |
+| Build command | Leave blank (optional) |
+| Deploy command | `npx wrangler deploy` |
 | Root directory | Repository root |
 
-Cloudflare installs the dependencies declared in package.json before the build. The build reads portfolio.xlsx, validates it, and creates the public website inside dist/. Deploy that folder. The source workbook and development files are not copied into dist/.
+Cloudflare installs the dependencies declared in package.json first. Wrangler automatically runs the build command committed in wrangler.jsonc before deployment. That command reads portfolio.xlsx, validates it, and creates the public website inside dist/. The source workbook and development files are not copied into dist/.
 
-The committed wrangler.jsonc names the existing Worker and its dist/ assets, so deployment does not run interactive first-time setup. package.json pins pnpm 10.28.0, and pnpm-workspace.yaml explicitly includes this root package for compatibility with the build environment.
+The committed wrangler.jsonc names the existing Worker, its dist/ assets, and the Excel build command. A clean checkout does not need dist/ to exist before running `npx wrangler deploy`. package.json pins pnpm 10.28.0, and pnpm-workspace.yaml explicitly includes this root package for compatibility with the build environment.
 
-If an old deploy command includes `--assets=.` or `--assets=./`, change it to `--assets=./dist`. Keep your existing custom-domain connection to neilmarquez.com. If you use Cloudflare preview builds for branches, set their command to `npx wrangler preview --assets=./dist` as well so previews use the generated website.
+Remove any old `--assets=.` or `--assets=./` deploy override; the committed configuration selects ./dist. An existing `--assets=./dist` override remains compatible. Keep your existing custom-domain connection to neilmarquez.com. An existing separate `npm run build` dashboard command also works but repeats the build. If you use branch previews, include a separate `npm run build` before the preview command if that command does not invoke Wrangler's custom build hook.
 
 Do this setup when enabling the Excel workflow, then trigger/retry a deployment of the Excel workflow commit. Builds must run before deploying. A successful deployment makes the workbook changes visible to everyone. A failed build leaves the previous successful deployment live.
 
