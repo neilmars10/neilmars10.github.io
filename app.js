@@ -24,7 +24,8 @@
   if (EDITING) {
     try {const saved = localStorage.getItem(KEY); if (saved) data = validate(JSON.parse(saved));} catch {storageFailed = true;}
   }
-  let selected = '', treeData, timelineCount = data.experiences.filter(e=>e.date).length, listMode = false;
+  const timelineRange = window.PortfolioTimeline.createRange({start:'2006-12'});
+  let selected = '', treeData, timelineIndex = timelineRange.max, timelineWheel, listMode = false;
   let zoom = 1, pan = {x:0,y:0}, toastTimer;
   function toast(message) {$('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('#toast').hidden=true, 6500);}
   function persist() {
@@ -32,8 +33,8 @@
     try {localStorage.setItem(KEY, JSON.stringify(data)); storageFailed = false; return true;}
     catch {storageFailed = true; toast('Browser storage is unavailable. Export your content before closing the page.'); return false;}
   }
-  function datedExperiences() {return data.experiences.filter(e=>e.date).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));}
-  function activeExperiences() {return [...data.experiences.filter(e=>!e.date), ...datedExperiences().slice(0,timelineCount)];}
+  function activeExperiences() {return window.PortfolioTimeline.visibleExperiences(data.experiences,timelineIndex,timelineRange);}
+  function resetTimelineToToday() {timelineIndex=timelineRange.max;timelineWheel.setValue(timelineIndex,{notify:false});}
   function buildTree(experiences) {
     const roots = [], nodes = [], map = new Map();
     for (const experience of experiences) for (const line of experience.skills) {
@@ -65,14 +66,11 @@
   }
   function render() {
     renderProfile();
-    const dated=datedExperiences();timelineCount=Math.min(timelineCount,dated.length);
-    $('#timeline').max=dated.length;$('#timeline').value=timelineCount;$('#timeline').disabled=!dated.length;
-    $('#timeline-value').textContent=timelineCount===dated.length?'All experiences':timelineCount?('Through '+dateLabel(dated[timelineCount-1].date)):'Undated experiences only';
-    $('#timeline-first').textContent=dated.length?dateLabel(dated[0].date):'Beginning';
     treeData=buildTree(activeExperiences());
     if(selected&&!treeData.map.has(selected))selected='';
     $('#graph-count').textContent=treeData.nodes.length+' skills · '+activeExperiences().length+' experiences';
     $('#graph-empty').hidden=treeData.nodes.length>0;
+    $('#graph-empty p').textContent=timelineIndex===timelineRange.max?'No experiences recorded yet.':'No experiences recorded by '+dateLabel(timelineRange.monthAt(timelineIndex))+'.';
     $('#legend').innerHTML=treeData.roots.map(n=>`<span><i style="background:${n.color}"></i>${esc(n.name)}</span>`).join('');
     renderGraph();renderSkillList();renderDetail();renderExperiences();
   }
@@ -118,7 +116,8 @@
     $('#experience-list').innerHTML=all.length?all.map(e=>`<article class="experience-row" id="experience-${esc(e.id)}"><div class="experience-date">${esc(dateLabel(e.date))}</div><div class="experience-main"><h3>${esc(e.title)}</h3>${e.organization?`<p class="organization">${esc(e.organization)}</p>`:''}<p class="description">${esc(e.description)}</p><div class="tags">${e.skills.map(s=>`<button class="tag" data-skill="${esc(pathKey(s.split('/').map(x=>x.trim())))}" title="${esc(s)}">${esc(s.split('/').at(-1).trim())}</button>`).join('')}</div></div><div class="experience-actions">${safeLink(e.link)?`<a href="${esc(safeLink(e.link))}" target="_blank" rel="noopener noreferrer">View source</a>`:''}${EDITING?`<button data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.title)}">Edit</button>`:''}</div></article>`).join(''):'<p class="empty-experiences">Your next chapter starts here. Add an experience to plant your first skills.</p>';
   }
   function chooseSkill(key) {
-    if(!treeData.map.has(key)){timelineCount=datedExperiences().length;render();}
+    if(!treeData.map.has(key)){resetTimelineToToday();render();}
+    if(!treeData.map.has(key)){toast('This skill belongs to an experience dated after today.');return;}
     selected=key;renderGraph();renderDetail();
   }
   function openExperience(id) {
@@ -157,18 +156,17 @@
       const experience={id,title:$('#exp-title').value.trim(),organization:$('#exp-org').value.trim(),date:$('#exp-date').value,description:$('#exp-description').value.trim(),skills:parseSkills($('#exp-skills').value),link:$('#exp-link').value.trim()};
       if(experience.link&&!safeLink(experience.link))throw new Error('Use an http:// or https:// project link.');
       const copy={...data,experiences:[...data.experiences.filter(e=>e.id!==id),experience]};
-      data=validate(copy);timelineCount=datedExperiences().length;const saved=persist();render();$('#experience-dialog').close();if(saved)toast('Experience saved. Your skill tree has grown.');
+      data=validate(copy);resetTimelineToToday();const saved=persist();render();$('#experience-dialog').close();if(saved)toast('Experience saved. Your skill tree has grown.');
     } catch(error){toast(error.message);}
   });
   $('#delete-experience').addEventListener('click',async()=>{
     const id=$('#experience-id').value;
     if(!await confirmAction('Delete this experience?','This removes the experience and any skills with no other supporting experiences. Export your content first if you want a backup.'))return;
-    data.experiences=data.experiences.filter(e=>e.id!==id);timelineCount=datedExperiences().length;const saved=persist();render();$('#experience-dialog').close();if(saved)toast('Experience deleted. The tree has been updated.');
+    data.experiences=data.experiences.filter(e=>e.id!==id);resetTimelineToToday();const saved=persist();render();$('#experience-dialog').close();if(saved)toast('Experience deleted. The tree has been updated.');
   });
   $('#edit-profile').addEventListener('click',()=>{$('#profile-name').value=data.profile.name;$('#profile-intro').value=data.profile.intro;$('#profile-dialog').showModal();});
   $('#profile-form').addEventListener('submit',event=>{event.preventDefault();const name=$('#profile-name').value.trim(),intro=$('#profile-intro').value.trim();if(!name||!intro){toast('Add a name and introduction.');return;}data.profile={name,intro};const saved=persist();render();$('#profile-dialog').close();if(saved)toast('Profile saved.');});
   $('#dismiss-notice').addEventListener('click',()=>{data.noticeDismissed=true;persist();renderProfile();});
-  $('#timeline').addEventListener('input',event=>{timelineCount=Number(event.target.value);render();});
   function setView(list){listMode=list;$('#skill-list').hidden=!list;$('#graph-stage').hidden=list;$('.zoom-controls').hidden=list;$('#graph-view').classList.toggle('active',!list);$('#list-view').classList.toggle('active',list);$('#graph-view').setAttribute('aria-pressed',!list);$('#list-view').setAttribute('aria-pressed',list);}
   $('#graph-view').addEventListener('click',()=>setView(false));$('#list-view').addEventListener('click',()=>setView(true));
   $('#zoom-in').addEventListener('click',()=>{zoom=Math.min(3,zoom*1.2);transformGraph();});$('#zoom-out').addEventListener('click',()=>{zoom=Math.max(.4,zoom/1.2);transformGraph();});$('#zoom-reset').addEventListener('click',()=>{zoom=1;pan={x:0,y:0};transformGraph();});
@@ -190,10 +188,11 @@
   $('#import-data').addEventListener('click',()=>$('#import-file').click());
   $('#import-file').addEventListener('change',async event=>{
     const file=event.target.files[0];if(!file)return;
-    try {if(file.size>2000000)throw new Error('Please choose a portfolio backup smaller than 2 MB.');const imported=validate(JSON.parse(await file.text()));if(!await confirmAction('Replace your portfolio content?',`Importing this file replaces your current profile and ${data.experiences.length} experiences with ${imported.experiences.length} experiences. Export a backup first if needed.`))return;data=imported;selected='';timelineCount=datedExperiences().length;zoom=1;pan={x:0,y:0};const saved=persist();render();if(saved)toast('Portfolio imported. Your tree is ready.');}
+    try {if(file.size>2000000)throw new Error('Please choose a portfolio backup smaller than 2 MB.');const imported=validate(JSON.parse(await file.text()));if(!await confirmAction('Replace your portfolio content?',`Importing this file replaces your current profile and ${data.experiences.length} experiences with ${imported.experiences.length} experiences. Export a backup first if needed.`))return;data=imported;selected='';resetTimelineToToday();zoom=1;pan={x:0,y:0};const saved=persist();render();if(saved)toast('Portfolio imported. Your tree is ready.');}
     catch(error){toast(error instanceof SyntaxError?'This file is not valid JSON. Choose an exported portfolio backup.':error.message);}
     finally {event.target.value='';}
   });
+  timelineWheel=window.PortfolioTimeline.createWheel({viewport:$('#date-wheel'),input:$('#timeline'),items:$('#date-wheel-items'),output:$('#timeline-value'),jump:$('#timeline-jump'),todayButton:$('#timeline-today'),range:timelineRange,onChange:index=>{timelineIndex=index;render();}});
   render();
   if(storageFailed)toast('Saved content could not be loaded. Export a backup after editing, and use the same browser to return.');
 })();

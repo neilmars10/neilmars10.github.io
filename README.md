@@ -54,6 +54,14 @@ npm run build
 
 Then double-click **dist/index.html** to preview the generated website. Building also refreshes the root content.js for the original local preview. Run `npm test` to verify workbook imports and validation.
 
+## Typography and timeline
+
+The website uses the bundled Manrope variable font, a clean geometric sans serif. If Goodform Regular is installed on a visitor's computer, the font stack can use it instead. Manrope's OFL license is included in assets/fonts/OFL.txt; no third-party font request is needed.
+
+The horizontal date wheel runs from December 2006 through the current month, labeled Today. It supports mouse and touch dragging, momentum, scrolling, clicking nearby months, and keyboard controls. Arrow keys move one month; Shift + arrow keys or Page Up / Page Down move one year; Home / End select the endpoints. The Jump to month field provides a direct date shortcut, and Today returns to the present. Reduced-motion preferences disable the animated settling.
+
+The tree includes dated experiences through the selected month. Undated experiences appear at Today rather than being assigned an invented historical date. Future experiences remain outside the tree until their month arrives. The experience list remains available below the tree.
+
 The regular website always uses the generated file; old browser drafts cannot override published Excel updates. The old draft editor remains available with `?edit=1` for recovering earlier browser drafts, but those changes do not update the Excel workbook and will not publish through the Excel workflow.
 
 ## Files
@@ -64,5 +72,7 @@ The regular website always uses the generated file; old browser drafts cannot ov
 - **scripts/build.mjs** — builds the public website into dist/
 - **portfolio-data.js** — shared content validation
 - **index.html**, **app.js**, **styles.css** — basic website and interactive tree
+- **timeline.js** — calendar filtering and interactive horizontal date wheel
+- **assets/fonts/** — bundled typeface and its license
 
 Starting content was preserved from the existing website, using Neil’s supplied details and public LinkedIn profile. The workbook’s skill categories organize that information without asserting additional accomplishments.
