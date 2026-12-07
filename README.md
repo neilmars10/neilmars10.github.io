@@ -36,6 +36,8 @@ In Cloudflare, open **Workers & Pages > neilmars10-github-io > Settings > Builds
 
 Cloudflare installs the dependencies declared in package.json before the build. The build reads portfolio.xlsx, validates it, and creates the public website inside dist/. Deploy that folder. The source workbook and development files are not copied into dist/.
 
+The committed wrangler.jsonc names the existing Worker and its dist/ assets, so deployment does not run interactive first-time setup. package.json pins pnpm 10.28.0, and pnpm-workspace.yaml explicitly includes this root package for compatibility with the build environment.
+
 If an old deploy command includes `--assets=.` or `--assets=./`, change it to `--assets=./dist`. Keep your existing custom-domain connection to neilmarquez.com. If you use Cloudflare preview builds for branches, set their command to `npx wrangler preview --assets=./dist` as well so previews use the generated website.
 
 Do this setup when enabling the Excel workflow, then trigger/retry a deployment of the Excel workflow commit. Builds must run before deploying. A successful deployment makes the workbook changes visible to everyone. A failed build leaves the previous successful deployment live.
