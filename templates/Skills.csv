@@ -1,4 +1,4 @@
-id,name,parent_id,description,color,relevant_courses
+id,name,parent_id,description,color,course_ids
 aerospace,Aerospace,,,,
 aeroastro,AeroAstro,aerospace,,,
 flight-projects,Flight projects,aerospace,,,

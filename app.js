@@ -5,9 +5,11 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dateLabel = value => value ? new Date(value + '-01T12:00:00').toLocaleDateString('en-US', {month:'short', year:'numeric'}) : 'Undated';
   const safeLink = value => {try {const u = new URL(value); return ['http:','https:'].includes(u.protocol) ? u.href : '';} catch {return '';}};
-  function renderCourses(courses=[]) {
-    if(!courses.length)return '';
-    return `<div class="relevant-courses"><p>Relevant courses</p><ul>${courses.map(course=>`<li><a href="${esc(safeLink(course.url))}" target="_blank" rel="noopener noreferrer">${esc(course.title)}</a></li>`).join('')}</ul></div>`;
+  function renderCourses(courses=[],courseIds=[]) {
+    const catalog=new Map((data.coursework||[]).map(course=>[course.id,course]));
+    const all=[...courseIds.map(id=>catalog.get(id)).filter(Boolean),...courses];
+    if(!all.length)return '';
+    return `<div class="relevant-courses"><p>Relevant courses</p><ul>${all.map(course=>`<li>${safeLink(course.url)?`<a href="${esc(safeLink(course.url))}" target="_blank" rel="noopener noreferrer">${esc(course.title)}</a>`:esc(course.title)}${course.date?`<span class="course-term">${esc(course.date)}</span>`:''}${course.description?`<p class="course-description">${esc(course.description)}</p>`:''}</li>`).join('')}</ul></div>`;
   }
   const profile={name:'Neil Marquez'};
   let data={version:2,skills:[],experiences:[]}, loaded=false, loading=false;
@@ -59,13 +61,13 @@
       return;
     }
     const evidence=visible.filter(e=>node.evidence.has(e.id)).sort((a,b)=>b.date.localeCompare(a.date));
-    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3>${node.description?`<p class="description">${esc(node.description)}</p>`:''}${renderCourses(node.courses)}<p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4><a href="#experience-${esc(encodeURIComponent(e.id))}">${esc(e.title)}</a></h4><p>${esc(e.organization)}</p>${renderCourses(e.courses)}</div>`).join('')}`;
+    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3>${node.description?`<p class="description">${esc(node.description)}</p>`:''}${renderCourses(node.courses,node.courseIds)}<p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4><a href="#experience-${esc(encodeURIComponent(e.id))}">${esc(e.title)}</a></h4><p>${esc(e.organization)}</p>${renderCourses(e.courses,e.courseIds)}</div>`).join('')}`;
   }
 
   function renderExperiences() {
     const all=[...data.experiences].sort((a,b)=>(b.date||'0000').localeCompare(a.date||'0000'));
     $('#experience-count').textContent=all.length+' '+(all.length===1?'experience':'experiences');
-    $('#experience-list').innerHTML=all.length?all.map(e=>`<article class="experience-row" id="experience-${esc(e.id)}"><div class="experience-date">${esc(dateLabel(e.date))}</div><div class="experience-main"><h3>${esc(e.title)}</h3>${e.organization?`<p class="organization">${esc(e.organization)}</p>`:''}<p class="description">${esc(e.description)}</p>${renderCourses(e.courses)}<div class="tags">${e.skillIds.map(id=>{const skill=data.skills.find(s=>s.id===id);return `<button class="tag" data-skill="${esc(id)}">${esc(skill.name)}</button>`;}).join('')}</div></div><div class="experience-actions">${safeLink(e.link)?`<a href="${esc(safeLink(e.link))}" target="_blank" rel="noopener noreferrer">View source</a>`:''}</div></article>`).join(''):'<p class="empty-experiences">No experiences to show yet.</p>';
+    $('#experience-list').innerHTML=all.length?all.map(e=>`<article class="experience-row" id="experience-${esc(e.id)}"><div class="experience-date">${esc(dateLabel(e.date))}</div><div class="experience-main"><h3>${esc(e.title)}</h3>${e.organization?`<p class="organization">${esc(e.organization)}</p>`:''}<p class="description">${esc(e.description)}</p>${renderCourses(e.courses,e.courseIds)}<div class="tags">${e.skillIds.map(id=>{const skill=data.skills.find(s=>s.id===id);return `<button class="tag" data-skill="${esc(id)}">${esc(skill.name)}</button>`;}).join('')}</div></div><div class="experience-actions">${safeLink(e.link)?`<a href="${esc(safeLink(e.link))}" target="_blank" rel="noopener noreferrer">View source</a>`:''}</div></article>`).join(''):'<p class="empty-experiences">No experiences to show yet.</p>';
   }
   function chooseSkill(key) {
     if(!treeData.map.has(key)){resetTimelineToToday();render();}

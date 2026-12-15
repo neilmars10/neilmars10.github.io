@@ -72,6 +72,9 @@ button[aria-pressed="true"] { font-weight: bold; }
 .relevant-courses > p { margin:0 0 4px; font-weight:600; }
 .relevant-courses ul { margin:0; padding-left:20px; }
 .relevant-courses a { overflow-wrap:anywhere; }
+.relevant-courses li + li { margin-top:8px; }
+.course-term { display:block; color:#555; font-size:12px; }
+.relevant-courses .course-description { margin:3px 0 0; font-size:13px; white-space:pre-line; font-weight:400; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .experience-actions { display: flex; align-items: start; gap: 12px; font-size: 14px; }
 .experience-actions a { white-space: nowrap; }
