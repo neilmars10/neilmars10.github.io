@@ -59,7 +59,7 @@
       return;
     }
     const evidence=visible.filter(e=>node.evidence.has(e.id)).sort((a,b)=>b.date.localeCompare(a.date));
-    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3>${node.description?`<p class="description">${esc(node.description)}</p>`:''}<p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4><a href="#experience-${esc(encodeURIComponent(e.id))}">${esc(e.title)}</a></h4><p>${esc(e.organization)}</p>${renderCourses(e.courses)}</div>`).join('')}`;
+    $('#skill-detail').innerHTML=`<p class="detail-tip">${esc(node.path.slice(0,-1).join(' / ')||'Skill family')}</p><h3>${esc(node.name)}</h3>${node.description?`<p class="description">${esc(node.description)}</p>`:''}${renderCourses(node.courses)}<p>${evidence.length} supporting ${evidence.length===1?'experience':'experiences'}</p>${evidence.map(e=>`<div class="detail-evidence"><span>${esc(dateLabel(e.date))}</span><h4><a href="#experience-${esc(encodeURIComponent(e.id))}">${esc(e.title)}</a></h4><p>${esc(e.organization)}</p>${renderCourses(e.courses)}</div>`).join('')}`;
   }
 
   function renderExperiences() {
