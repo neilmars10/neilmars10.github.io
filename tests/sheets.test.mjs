@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import Papa from 'papaparse';
+import '../sheet-data.js';
+import '../tree-data.js';
+import '../timeline.js';
+import {buildSite} from '../scripts/build.mjs';
+import os from 'node:os';
+import path from 'node:path';
+
+const {parseSheets,load,CACHE_KEY}=globalThis.PortfolioSheets;
+const experiencesCsv=await fs.readFile(new URL('../templates/Experiences.csv',import.meta.url),'utf8').then(text=>text.replaceAll('\r\n','\n'));
+const skillsCsv=await fs.readFile(new URL('../templates/Skills.csv',import.meta.url),'utf8').then(text=>text.replaceAll('\r\n','\n'));
+const parse=(e=experiencesCsv,s=skillsCsv)=>parseSheets(e,s,Papa);
+const config={experiencesCsvUrl:'https://example.com/experiences.csv',skillsCsvUrl:'https://example.com/skills.csv'};
+const rows=csv=>Papa.parse(csv.trimEnd(),{header:true}).data;
+const edit=(csv,index,values)=>{const data=rows(csv);Object.assign(data[index],values);return Papa.unparse(data);};
+const memory=()=>{const map=new Map();return {getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)};};
+const feeds=(e=experiencesCsv,s=skillsCsv)=>async(url,options)=>{
+  assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');
+  return new Response(url.includes('experiences')?e:s);
+};
+const options=storage=>({storage,Papa,fetcher:feeds()});
+
+test('templates preserve all four experiences and twelve skills with correct hierarchy/evidence',()=>{
+  const data=parse();assert.equal(data.experiences.length,4);assert.equal(data.skills.length,12);
+  const tree=PortfolioTree.buildTree(data.skills,data.experiences);
+  assert.equal(tree.nodes.length,12);assert.equal(tree.map.get('aerospace').evidence.size,2);
+  assert.equal(tree.map.get('communication').evidence.size,1);
+  assert.deepEqual(tree.map.get('matlab').path,['Computing','Programming','MATLAB']);
+  assert.deepEqual([...PortfolioTree.ancestors(tree,'matlab')],['matlab','programming','computing']);
+});
+test('Papa handles BOM, CRLF, commas, quotes, multiline cells, reordered columns and blank rows',()=>{
+  const e=edit(experiencesCsv,0,{title:'Launch, "test"',description:'First line\nSecond, line'});
+  const objects=rows(e).map(row=>Object.fromEntries(Object.entries(row).reverse()));
+  const parsed=parse('\uFEFF'+Papa.unparse(objects,{newline:'\r\n'})+'\r\n,,,,,,,\r\n');
+  assert.equal(parsed.experiences[0].title,'Launch, "test"');
+  assert.equal(parsed.experiences[0].description,'First line\nSecond, line');
+});
+test('No/FALSE skips incomplete drafts and TRUE works with checkbox-style publishing',()=>{
+  const e=edit(experiencesCsv,0,{publish:'FALSE',id:'',title:'',skill_ids:''});
+  assert.equal(parse(e).experiences.length,3);
+  assert.equal(parse(edit(experiencesCsv,0,{publish:'TRUE'})).experiences.length,4);
+  assert.throws(()=>parse(edit(experiencesCsv,0,{publish:'maybe'})),/Experiences row 2: Publish/);
+});
+test('rejects missing/duplicate headers, HTML, malformed quoting and extra cells',()=>{
+  assert.throws(()=>parse(experiencesCsv.replace('skill_ids','wrong')),/Missing columns: skill_ids/);
+  assert.throws(()=>parse(experiencesCsv.replace('title,','id,')),/unique/);
+  assert.throws(()=>parse('<html>Sign in</html>'),/not an HTML/);
+  assert.throws(()=>parse(experiencesCsv+'\n"unclosed'),/Quoted field unterminated/);
+  assert.throws(()=>parse(experiencesCsv+'\na,b,c,d,e,f,g,h,i'),/More values/);
+});
+test('rejects duplicate IDs, broken skill references, invalid month and unsafe link',()=>{
+  for(const [values,error] of [
+    [{id:'balloon-project'},/Duplicate ID/],[{id:'Bad ID'},/lowercase ID/],
+    [{skill_ids:'missing'},/Unknown skill ID: missing/],
+    [{date:'2025-13'},/YYYY-MM/],[{date:'12\/01\/2025'},/YYYY-MM/],
+    [{link:'javascript:alert(1)'},/Link must/]
+  ]) assert.throws(()=>parse(edit(experiencesCsv,0,values)),error);
+  assert.throws(()=>parse(experiencesCsv,edit(skillsCsv,1,{id:'aerospace'})),/Duplicate ID/);
+});
+test('rejects unknown parents, cycles, >4 levels and invalid colors, including unused skills',()=>{
+  assert.throws(()=>parse(experiencesCsv,edit(skillsCsv,1,{parent_id:'missing'})),/Unknown parent_id/);
+  assert.throws(()=>parse(experiencesCsv,edit(skillsCsv,0,{parent_id:'aeroastro'})),/Circular/);
+  assert.throws(()=>parse(experiencesCsv,edit(skillsCsv,1,{color:'red'})),/#RRGGBB/);
+  const s=skillsCsv.trimEnd()+'\nextra-one,One,matlab,,\nextra-two,Two,extra-one,,';
+  assert.throws(()=>parse(experiencesCsv,s),/four levels/);
+});
+test('renaming a skill keeps experience references and root colors stable across timeline filters',()=>{
+  const data=parse(experiencesCsv,edit(skillsCsv,6,{name:'Renamed MATLAB'}));
+  const all=PortfolioTree.buildTree(data.skills,data.experiences);
+  assert.equal(all.map.get('matlab').name,'Renamed MATLAB');
+  const historical=PortfolioTree.buildTree(data.skills,data.experiences.filter(e=>e.date==='2024-05'));
+  assert.equal(all.map.get('computing').color,historical.map.get('computing').color);
+  assert.equal(historical.map.get('matlab').evidence.size,1);
+});
+test('fetches both feeds, stores a validated pair, then shows saved data during refresh',async()=>{
+  const storage=memory(),seen=[];
+  const live=await load(config,options(storage));assert.equal(live.source,'live');assert.equal(live.cacheSaved,true);
+  assert.equal(JSON.parse(storage.getItem(CACHE_KEY)).data.experiences.length,4);
+  await load(config,{...options(storage),onCached:value=>seen.push(value.source)});
+  assert.deepEqual(seen,['cache']);
+});
+test('network, one-feed HTTP, HTML and validation failures retain the last-good pair atomically',async()=>{
+  const storage=memory();await load(config,options(storage));const before=storage.getItem(CACHE_KEY);
+  const cases=[async()=>{throw new Error('offline');},
+    async url=>url.includes('skills')?new Response('unavailable',{status:503}):new Response(edit(experiencesCsv,0,{title:'New title'})),
+    feeds('<html>Login</html>'),feeds(edit(experiencesCsv,0,{skill_ids:'oops'}))];
+  for(const fetcher of cases){
+    const result=await load(config,{storage,Papa,fetcher});
+    assert.equal(result.source,'cache');assert.ok(result.error);
+    assert.equal(result.data.experiences[0].title,'MIT AeroAstro · Class of 2029');
+    assert.equal(storage.getItem(CACHE_KEY),before);
+  }
+});
+test('empty valid sheets intentionally clear the tree and replace the cache',async()=>{
+  const storage=memory();await load(config,options(storage));
+  const result=await load(config,{storage,Papa,fetcher:feeds(experiencesCsv.split('\n')[0],skillsCsv.split('\n')[0])});
+  assert.equal(result.source,'live');assert.equal(result.data.experiences.length,0);assert.equal(result.data.skills.length,0);
+});
+test('no cache, wrong source cache, corrupt cache and invalid cached data cannot masquerade as saved content',async()=>{
+  const storage=memory();await load(config,options(storage));
+  const offline=async()=>{throw new Error('offline');};
+  await assert.rejects(load({...config,skillsCsvUrl:'https://other.com/skills.csv'},{storage,Papa,fetcher:offline}),/offline/);
+  for(const value of ['broken',JSON.stringify({version:1,identity:JSON.stringify(Object.values(config)),savedAt:1,data:{version:2,skills:[null],experiences:[]}})]){
+    storage.setItem(CACHE_KEY,value);await assert.rejects(load(config,{storage,Papa,fetcher:offline}),/offline/);
+  }
+  await assert.rejects(load(config,{Papa,fetcher:offline}),/offline/);
+});
+test('unavailable/quota-limited storage never prevents fresh content loading',async()=>{
+  const storage={getItem(){throw new Error('denied');},setItem(){throw new Error('quota');}};
+  const result=await load(config,{...options(storage)});assert.equal(result.source,'live');assert.equal(result.cacheSaved,false);
+});
+test('timeout aborts requests and falls back rather than hanging',async()=>{
+  const storage=memory();await load(config,options(storage));let signal;
+  const result=await load({...config,fetchTimeoutMs:10},{storage,Papa,fetcher:async(_url,opts)=>{signal=opts.signal;return new Promise(()=>{});}});
+  assert.equal(result.source,'cache');assert.match(result.error.message,/timed out/);assert.equal(signal.aborted,true);
+});
+test('unconfigured sources fail clearly; proxy URLs work without direct links; unsafe schemes are rejected',async()=>{
+  await assert.rejects(load({},{Papa}),/both published CSV links/);
+  assert.deepEqual(PortfolioSheets.sourcesFor({proxyBaseUrl:'/api/sheets'},'https://neilmarquez.com/'),['https://neilmarquez.com/api/sheets/experiences','https://neilmarquez.com/api/sheets/skills']);
+  assert.throws(()=>PortfolioSheets.sourcesFor({...config,skillsCsvUrl:'javascript:alert(1)'}),/HTTPS/);
+});
+test('static build contains Papa and runtime files but no old data or workbook',async()=>{
+  const outputDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'neil-sheets-build-'));
+  try{
+    await fs.writeFile(path.join(outputDirectory,'content.js'),'old content');
+    await buildSite({outputDirectory});
+    const files=await fs.readdir(outputDirectory);
+    for(const f of ['content.js','portfolio-data.js','portfolio.xlsx','templates','worker'])assert.equal(files.includes(f),false);
+    for(const f of ['sheet-data.js','site-config.js','tree-data.js'])assert.ok(files.includes(f));
+    assert.ok((await fs.readFile(path.join(outputDirectory,'vendor/papaparse.min.js'),'utf8')).includes('Papa Parse'));
+  }finally{await fs.rm(outputDirectory,{recursive:true,force:true});}
+});

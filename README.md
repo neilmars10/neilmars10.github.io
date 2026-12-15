@@ -1,78 +1,99 @@
 # Neil Marquez’s website
 
-## Update your website in Excel
+Content comes from two tabs in one Google Sheet. The browser fetches both published CSVs on every page load, parses them with bundled Papa Parse, validates their relationship, and builds the tree. After the one-time connection, editing the sheet needs no code changes, commits, or deployments.
 
-Open **portfolio.xlsx** in this folder. It is the source for your website content.
+## One-time Google Sheet setup
 
-- **Experiences:** add a row or edit an existing row. A title and at least one skill are required. Leave ID blank for a new experience; existing IDs keep links stable.
-- **Skills:** separate paths with semicolons or line breaks. For example, `Engineering / Mechanical design / CAD; Computing / Programming / MATLAB`.
-- **Date:** enter an Excel date or `YYYY-MM`. A blank date remains undated.
-- **Publish:** `Yes` or blank includes the experience; `No` excludes it from the website.
-- **Profile:** edit your name and introduction.
+1. Create a Google Sheet. Import [templates/Experiences.csv](templates/Experiences.csv) into a tab named **Experiences**, and [templates/Skills.csv](templates/Skills.csv) into a tab named **Skills**. These preserve the current four experiences and twelve skills. Use **File > Import > Upload > Insert new sheet(s)** for the second import, then rename the tabs. If offered, disable conversion of text to numbers, dates, and formulas during import.
+2. Keep the exact headers below in row 1. Set the **date** column to **Format > Number > Plain text**, using `YYYY-MM`, such as `2025-12`. IDs and references should also be plain text.
+3. Choose **File > Share > Publish to web**. Select **Experiences**, choose **Comma-separated values (.csv)**, publish, and copy its URL. Repeat for **Skills**. Leave **Automatically republish when changes are made** enabled under published content/settings. These are publishing links, not normal spreadsheet edit/share links. Each should have its own `gid` and `output=csv`.
+4. Paste the two URLs into **site-config.js** as `experiencesCsvUrl` and `skillsCsvUrl`. Leave `proxyBaseUrl` empty for direct loading. Deploy this configuration once with the website code.
+5. Edit either tab whenever you want, then reload the website. Google may take a few minutes to republish changes. Existing open pages update when reloaded or when Retry is clicked after an error.
 
-Save and close the workbook, then commit and push **portfolio.xlsx**. Once the one-time Cloudflare setup below is complete, Cloudflare reads the workbook and rebuilds the tree. Existing paths gain another supporting experience; new paths create branches. Excel formulas in text fields are not supported. Normal cell values, wrapped text, links, and actual Excel dates are supported.
+**Neil's published sheet is connected in site-config.js:** Experiences uses `gid=0` and Skills uses `gid=1443987031`. Both feeds had valid headers but no content rows when checked on December 15, 2026. Import the template rows into the existing tabs (preserve these tabs and their IDs) before deploying to retain the current tree. For an existing tab, select cell A1 and use **File > Import > Upload > Replace data at selected cell** rather than creating/replacing tabs. The CSV templates are import material; empty published tabs intentionally produce an empty tree. Your profile introduction stays in index.html.
 
-You can add rows below the initial table without changing any code. Blank rows are ignored. A missing title, invalid date, duplicate ID, or missing skill stops the build with a message naming the worksheet row to fix.
+Published CSVs are public. `publish=No` hides a row from the website, but the row is still visible in the published CSV; keep private notes elsewhere.
 
-In GitHub Desktop, review the workbook change, enter a summary, commit, and push. Or, from this folder in Terminal:
+Google’s [publishing instructions](https://support.google.com/docs/answer/183965?hl=en) explain individual-sheet publishing and automatic updates. Some school/work accounts restrict public publishing; test both URLs in a signed-out browser.
 
-```sh
-git add portfolio.xlsx
-git commit -m "Update portfolio experiences"
-git push origin main
+## Experiences tab
+
+Copy this exact header row (CSV):
+
+```csv
+id,title,organization,date,description,skill_ids,link,publish
 ```
 
-Pull the latest changes before editing if you also use another computer or edit on GitHub. Keep your Excel workbook saved in this repository folder rather than a separate Downloads copy. Excel lock files are ignored automatically.
-
-## One-time Cloudflare setup
-
-In Cloudflare, open **Workers & Pages > neilmars10-github-io > Settings > Builds**. Retain the repository **neilmars10/neilmars10.github.io** and production branch **main**. Set:
-
-| Setting | Value |
+| Column | What to enter |
 | --- | --- |
-| Build command | Leave blank (optional) |
-| Deploy command | `npx wrangler deploy` |
-| Root directory | Repository root |
+| id | Required unique stable ID, e.g. `balloon-project`. Lowercase letters, digits, hyphens and underscores; start with a letter or digit, maximum 80 characters. Keep it when editing the experience. |
+| title | Required title, maximum 120 characters. |
+| organization | Optional organization or context, maximum 120 characters. |
+| date | Optional plain text `YYYY-MM`, e.g. `2025-12`. No day or slash dates. Blank means undated. Supported years: 1900–2199. |
+| description | Optional text, including line breaks, maximum 3,000 characters. |
+| skill_ids | Required: one or more IDs from Skills, separated with **semicolons**, e.g. `matlab;high-altitude-balloons`. Line breaks also work. Use IDs, not display names or paths. |
+| link | Optional full `https://` or `http://` source/project URL. |
+| publish | `Yes` or blank includes the experience; `No` excludes it. `TRUE`/`FALSE` also work with Sheets checkboxes. |
 
-Cloudflare installs the dependencies declared in package.json first. Wrangler automatically runs the build command committed in wrangler.jsonc before deployment. That command reads portfolio.xlsx, validates it, and creates the public website inside dist/. The source workbook and development files are not copied into dist/.
+Only published experiences are validated for required content; a `No` row can be an unfinished draft. IDs must be unique among published experiences. Blank rows are ignored. All columns must exist even when optional cells are blank. Extra named columns are ignored.
 
-The committed wrangler.jsonc names the existing Worker, its dist/ assets, and the Excel build command. A clean checkout does not need dist/ to exist before running `npx wrangler deploy`. package.json pins pnpm 10.28.0, and pnpm-workspace.yaml explicitly includes this root package for compatibility with the build environment.
+## Skills tab
 
-Remove any old `--assets=.` or `--assets=./` deploy override; the committed configuration selects ./dist. An existing `--assets=./dist` override remains compatible. Keep your existing custom-domain connection to neilmarquez.com. An existing separate `npm run build` dashboard command also works but repeats the build. If you use branch previews, include a separate `npm run build` before the preview command if that command does not invoke Wrangler's custom build hook.
+Copy this exact header row (CSV):
 
-Do this setup when enabling the Excel workflow, then trigger/retry a deployment of the Excel workflow commit. Builds must run before deploying. A successful deployment makes the workbook changes visible to everyone. A failed build leaves the previous successful deployment live.
-
-Cloudflare reference: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
-
-## Local preview and checks
-
-With Node.js 20+ and dependencies installed, run:
-
-```sh
-npm run build
+```csv
+id,name,parent_id,description,color
 ```
 
-Then double-click **dist/index.html** to preview the generated website. Building also refreshes the root content.js for the original local preview. Run `npm test` to verify workbook imports and validation.
+| Column | What to enter |
+| --- | --- |
+| id | Required unique stable ID, following the same ID rules as Experiences. This is what experiences reference. |
+| name | Required display name, e.g. `MATLAB`, maximum 120 characters. Rename freely without changing its ID. |
+| parent_id | Blank for a top-level branch; otherwise the ID of another Skills row. Parents may appear before or after their children. |
+| description | Optional explanation shown when the skill is selected, maximum 3,000 characters. |
+| color | Optional six-digit hex color such as `#3e8d9c`. Blank inherits the parent color, or an automatic color for a root. |
 
-## Typography and timeline
+For example, `computing` (no parent) → `programming` (parent `computing`) → `matlab` (parent `programming`). An experience with `skill_ids=matlab` adds evidence to all three. Referencing multiple descendants does not double-count the experience on their shared parent. Adding another experience with `matlab` grows the existing node; adding a new skill row and referencing its ID creates a new node.
 
-The website uses the bundled Manrope variable font, a clean geometric sans serif. If Goodform Regular is installed on a visitor's computer, the font stack can use it instead. Manrope's OFL license is included in assets/fonts/OFL.txt; no third-party font request is needed.
+Use at most four levels per branch. Missing parents, circular relationships, duplicate IDs, invalid dates/links/colors and unknown skill references reject the update. Skills appear only when a visible experience references them or one of their descendants. Unused skill rows can be prepared in advance. Row order in Skills controls branch ordering.
 
-The horizontal date wheel runs from December 2006 through the current month, labeled Today. It supports mouse and touch dragging, momentum, scrolling, clicking nearby months, and keyboard controls. Arrow keys move one month; Shift + arrow keys or Page Up / Page Down move one year; Home / End select the endpoints. The Jump to month field provides a direct date shortcut, and Today returns to the present. Reduced-motion preferences disable the animated settling.
+## Saved-data fallback
 
-The tree includes dated experiences through the selected month. Undated experiences appear at Today rather than being assigned an invented historical date. Future experiences remain outside the tree until their month arrives. The experience list remains available below the tree.
+A successful fetch replaces the saved pair in localStorage only after **both** CSVs parse and validate together. On the next load, saved content appears immediately while the site checks for updates. If a request times out, Google returns an error page, or a row is invalid, the last good pair remains visible with a dated notice and Retry button. Browser developer tools show validation errors with the tab and row to fix.
 
-The regular website always uses the generated file; old browser drafts cannot override published Excel updates. The old draft editor remains available with `?edit=1` for recovering earlier browser drafts, but those changes do not update the Excel workbook and will not publish through the Excel workflow.
+The cache belongs to this browser and these source URLs. A first-time visitor with no cache sees a clear unavailable message if fetching fails. Disabled/full storage does not prevent fresh data from rendering, but cannot provide the fallback. This saves content only; it does not make the entire website available offline. Old browser editing drafts are no longer read.
+
+## Optional Cloudflare proxy: five-minute cache
+
+The included Worker can fetch the CSVs on your domain, avoiding browser cross-origin requests and reducing Google requests. It is optional; direct mode needs no environment variables.
+
+To enable it:
+
+1. In the existing Cloudflare Worker’s **Settings > Variables and Secrets**, set two text variables: **EXPERIENCES_CSV_URL** and **SKILLS_CSV_URL**, using the published tab CSV URLs. Each must be an HTTPS `docs.google.com/spreadsheets/d/e/.../pub?gid=...&output=csv` URL (a non-`e` published URL also works).
+2. Set `proxyBaseUrl: '/api/sheets'` in site-config.js and deploy that one-time configuration. The two direct URL fields can then remain empty.
+3. The browser calls `/api/sheets/experiences` and `/api/sheets/skills`. Each successful CSV is cached for **300 seconds** in the Cloudflare data center handling that request. Errors/HTML responses are not cached. Source URL changes use a new cache entry; client query parameters cannot select an arbitrary upstream.
+
+Google’s republishing delay still applies, plus up to five minutes for an already cached proxy response. The browser’s last-good fallback works in either mode. The Worker keeps serving the site’s static assets through the existing ASSETS binding. [Cloudflare Cache API reference](https://developers.cloudflare.com/workers/runtime-apis/cache/).
+
+## Build, preview and deployment
+
+Node.js 20+ is required. Install dependencies with `pnpm install --frozen-lockfile` (pnpm 10.28.0), then run `pnpm build` and `pnpm test`. Serve **dist/** over HTTP for preview, for example `python3 -m http.server 8765 --directory dist`, then open http://localhost:8765. Direct CSV mode works with a static server; proxy mode needs `wrangler dev`. A file:// double-click preview is no longer supported.
+
+The build only packages static files and Papa Parse, including its license. It never downloads portfolio content. Keep Cloudflare’s deploy command as `npx wrangler deploy`: wrangler.jsonc automatically runs `node scripts/build.mjs`, creates dist/, and deploys the assets plus optional proxy handler. Keep the existing Worker name and neilmarquez.com domain connection. Leave any dashboard build command blank to avoid running the same build twice. Repository code changes still deploy through the existing integration; routine content changes happen solely in Google Sheets.
+
+## Appearance and timeline
+
+The site retains its minimal HTML layout, bundled Manrope font (or locally installed Goodform Regular), interactive tree, accessible skill list, and horizontal date wheel. The wheel runs from December 2006 through the current month, with drag/scroll, keyboard and direct month selection. Dated experiences appear through the selected month; undated experiences appear at Today. Future entries appear in the tree once their month arrives. The experience list stays available below the tree.
 
 ## Files
 
-- **portfolio.xlsx** — edit this for experiences and profile changes
-- **content.js** — generated website data; the next Excel build replaces manual edits
-- **scripts/workbook.mjs** — typed Excel reader and row validation
-- **scripts/build.mjs** — builds the public website into dist/
-- **portfolio-data.js** — shared content validation
-- **index.html**, **app.js**, **styles.css** — basic website and interactive tree
-- **timeline.js** — calendar filtering and interactive horizontal date wheel
-- **assets/fonts/** — bundled typeface and its license
+- **site-config.js** — one-time CSV connection settings
+- **templates/Experiences.csv**, **templates/Skills.csv** — import into Google Sheets
+- **sheet-data.js** — Papa Parse, validation, atomic refresh and localStorage fallback
+- **tree-data.js** — skill hierarchy, inherited evidence and layout
+- **worker/sheets.mjs** — optional fixed-source proxy with a five-minute cache
+- **scripts/build.mjs** — packages the static site in dist/
+- **index.html**, **app.js**, **styles.css**, **timeline.js** — website and interactions
+- **assets/fonts/** — bundled typeface and license
 
-Starting content was preserved from the existing website, using Neil’s supplied details and public LinkedIn profile. The workbook’s skill categories organize that information without asserting additional accomplishments.
+The earlier workbook, generated content.js, and browser editing/export UI have been removed. Starting content is preserved in the templates without adding new accomplishments.

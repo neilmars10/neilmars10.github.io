@@ -1,5 +1,3 @@
-portfolio.xlsx
-~$*.xlsx
 *.inspect.ndjson
 scripts/
 tests/
@@ -14,3 +12,5 @@ pnpm-workspace.yaml
 wrangler.jsonc
 .gitignore
 .DS_Store
+worker/
+templates/
