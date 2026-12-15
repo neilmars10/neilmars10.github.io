@@ -1,6 +1,7 @@
 const ROUTES=new Map([
   ['/api/sheets/experiences','EXPERIENCES_CSV_URL'],
-  ['/api/sheets/skills','SKILLS_CSV_URL']
+  ['/api/sheets/skills','SKILLS_CSV_URL'],
+  ['/api/sheets/coursework','COURSEWORK_CSV_URL']
 ]);
 const TTL=300, MAX_BYTES=2_000_000;
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS'};

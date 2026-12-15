@@ -46,3 +46,12 @@ test('static assets pass through; API supports OPTIONS and rejects other routes/
   assert.equal((await handleRequest(request('/api/sheets/skills','OPTIONS'),env,f.ctx,f)).status,204);
   assert.equal(f.calls,0);
 });
+
+test('optional Coursework proxy has its own configured source and cache',async()=>{
+  const f=setup(),route=request('/api/sheets/coursework');
+  assert.equal((await handleRequest(route,env,f.ctx,f)).status,503);
+  const connected={...env,COURSEWORK_CSV_URL:'https://docs.google.com/spreadsheets/d/e/courses/pub?gid=456&output=csv'};
+  const fresh=await handleRequest(route,connected,f.ctx,f);assert.equal(fresh.status,200);assert.equal(fresh.headers.get('X-Sheet-Cache'),'MISS');
+  await Promise.all(f.pending);
+  const hit=await handleRequest(route,connected,f.ctx,f);assert.equal(hit.headers.get('X-Sheet-Cache'),'HIT');assert.equal(f.calls,1);
+});

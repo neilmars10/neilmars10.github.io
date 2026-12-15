@@ -49,7 +49,7 @@ test('rejects missing/duplicate headers, HTML, malformed quoting and extra cells
   assert.throws(()=>parse(experiencesCsv.replace('title,','id,')),/unique/);
   assert.throws(()=>parse('<html>Sign in</html>'),/not an HTML/);
   assert.throws(()=>parse(experiencesCsv+'\n"unclosed'),/Quoted field unterminated/);
-  assert.throws(()=>parse(experiencesCsv+'\na,b,c,d,e,f,g,h,i,j'),/More values/);
+  assert.throws(()=>parse(experiencesCsv+'\na,b,c,d,e,f,g,h,i,j,k'),/More values/);
 });
 test('rejects duplicate IDs, broken skill references, invalid month and unsafe link',()=>{
   for(const [values,error] of [
@@ -146,7 +146,7 @@ test('optional relevant_courses supports named links, multiline CSV and blank or
   assert.ok(parse(Papa.unparse(oldRows)).experiences.every(e=>e.courses.length===0));
 });
 test('invalid relevant course syntax and unsafe URLs reject an update with the sheet row',()=>{
-  for(const value of ['Course title','Course | javascript:alert(1)','Course | /relative',' | https://example.com','Course | ']){
+  for(const value of ['Course | javascript:alert(1)','Course | /relative',' | https://example.com','Course | ']){
     assert.throws(()=>parse(edit(experiencesCsv,0,{relevant_courses:value})),/Experiences row 2:.*(?:relevant_courses|course)/);
   }
 });
@@ -173,7 +173,7 @@ test('invalid skill course links identify the Skills row and preserve the last-g
   const storage=memory();
   await load(config,{storage,Papa,fetcher:feeds(experiencesCsv,edit(skillsCsv,1,{relevant_courses:'Skill course | https://example.com/course'}))});
   const before=storage.getItem(CACHE_KEY);
-  for(const value of ['Name only','Name | javascript:alert(1)','Name | /relative',' | https://example.com']){
+  for(const value of ['Name | javascript:alert(1)','Name | /relative',' | https://example.com']){
     const bad=edit(skillsCsv,1,{relevant_courses:value});
     assert.throws(()=>parse(experiencesCsv,bad),/Skills row 3:/);
     const result=await load(config,{storage,Papa,fetcher:feeds(experiencesCsv,bad)});
@@ -186,4 +186,80 @@ test('older saved skills without courses remain valid during a feed outage',asyn
   const entry=JSON.parse(storage.getItem(CACHE_KEY));entry.data.skills.forEach(skill=>delete skill.courses);storage.setItem(CACHE_KEY,JSON.stringify(entry));
   const result=await load(config,{storage,Papa,fetcher:async()=>{throw new Error('offline');}});
   assert.equal(result.source,'cache');assert.ok(result.data.skills.every(skill=>skill.courses.length===0));
+});
+
+const courseworkCsv=Papa.unparse([
+  {id:'16.00-fall-2026',course:'16.00 — Course, one',link:'https://example.com/course?a=1&b=2',description:'Custom "notes"\nSecond line',date:'fall   2026'},
+  {id:'6.100A-iap-2026',course:'Course two',link:'',description:'',date:'IAP 2026'},
+  {id:'8.01-spring-2026',course:'Course three',link:'https://example.com/three',description:'More notes',date:'Spring 2026'},
+  {id:'summer-2026',course:'Summer course',link:'',description:'',date:'Summer 2026'}
+]);
+const parseCatalog=(e=experiencesCsv,s=skillsCsv,c=courseworkCsv)=>parseSheets(e,s,Papa,c);
+const catalogConfig={...config,courseworkCsvUrl:'https://example.com/coursework.csv'};
+const catalogFeeds=(e=experiencesCsv,s=skillsCsv,c=courseworkCsv)=>async(url,opts)=>url.includes('coursework')?new Response(c):feeds(e,s)(url,opts);
+
+test('Coursework supports IDs with dots/case, quoted multiline descriptions, optional links and academic terms',()=>{
+  const data=parseCatalog();assert.equal(data.coursework.length,4);
+  assert.deepEqual(data.coursework[0],{id:'16.00-fall-2026',title:'16.00 — Course, one',url:'https://example.com/course?a=1&b=2',description:'Custom "notes"\nSecond line',date:'Fall 2026'});
+  assert.deepEqual(data.coursework.map(c=>c.date),['Fall 2026','IAP 2026','Spring 2026','Summer 2026']);
+  assert.equal(data.coursework[1].url,'');
+  assert.equal(parseCatalog(experiencesCsv,skillsCsv,edit(courseworkCsv,0,{date:''})).coursework[0].date,'');
+});
+test('Experiences and Skills reference the same catalog with deduplicated semicolon/newline course IDs',()=>{
+  const e=edit(experiencesCsv,0,{course_ids:'16.00-fall-2026;6.100A-iap-2026;16.00-fall-2026'});
+  const s=edit(skillsCsv,1,{course_ids:'6.100A-iap-2026\n16.00-fall-2026'});
+  const data=parseCatalog(e,s);
+  assert.deepEqual(data.experiences[0].courseIds,['16.00-fall-2026','6.100A-iap-2026']);
+  assert.deepEqual(data.skills[1].courseIds,['6.100A-iap-2026','16.00-fall-2026']);
+  const tree=PortfolioTree.buildTree(data.skills,data.experiences);
+  assert.deepEqual(tree.map.get('aeroastro').courseIds,data.skills[1].courseIds);
+  assert.deepEqual(tree.map.get('aerospace').courseIds,[]);
+  const updated=parseCatalog(e,s,edit(courseworkCsv,0,{course:'Renamed once',description:'Updated everywhere'}));
+  assert.deepEqual(updated.experiences[0].courseIds,data.experiences[0].courseIds);
+  assert.equal(updated.coursework.find(c=>c.id===updated.skills[1].courseIds[1]).title,'Renamed once');
+});
+test('Coursework rejects bad schema/rows and reports unknown references against the referring tab',()=>{
+  for(const [values,error] of [[{id:'bad id'},/Coursework row 2:.*course ID/],[{id:'6.100A-iap-2026'},/Duplicate ID/],[{course:''},/course name is required/],[{link:'javascript:alert(1)'},/Link must/],[{date:'Winter 2026'},/Date must be a term/]]){
+    assert.throws(()=>parseCatalog(experiencesCsv,skillsCsv,edit(courseworkCsv,0,values)),error);
+  }
+  assert.throws(()=>parseCatalog(experiencesCsv,skillsCsv,courseworkCsv.replace('course,','wrong,')),/Coursework row 1: Missing columns: course/);
+  assert.throws(()=>parseCatalog(edit(experiencesCsv,0,{course_ids:'missing'})),/Experiences row 2: Unknown course ID/);
+  assert.throws(()=>parseCatalog(experiencesCsv,edit(skillsCsv,1,{course_ids:'missing'})),/Skills row 3: Unknown course ID/);
+  assert.throws(()=>parse(edit(experiencesCsv,0,{course_ids:'16.00-fall-2026'})),/published CSV connection/);
+});
+test('three feeds refresh/cache atomically and catalog failure cannot mix old courses with new content',async()=>{
+  const storage=memory(),e=edit(experiencesCsv,0,{course_ids:'16.00-fall-2026'});
+  const live=await load(catalogConfig,{storage,Papa,fetcher:catalogFeeds(e)});
+  assert.equal(live.source,'live');assert.equal(live.data.coursework.length,4);
+  const before=storage.getItem(CACHE_KEY);
+  for(const c of ['<html>Login</html>',edit(courseworkCsv,0,{id:'renamed-id'})]){
+    const result=await load(catalogConfig,{storage,Papa,fetcher:catalogFeeds(edit(e,0,{title:'New title'}),skillsCsv,c)});
+    assert.equal(result.source,'cache');assert.equal(result.data.experiences[0].title,'MIT AeroAstro · Class of 2029');
+    assert.equal(result.data.coursework[0].id,'16.00-fall-2026');assert.equal(storage.getItem(CACHE_KEY),before);
+  }
+  const failed=await load(catalogConfig,{storage,Papa,fetcher:async(url,opts)=>url.includes('coursework')?new Response('unavailable',{status:503}):feeds()(url,opts)});
+  assert.equal(failed.source,'cache');assert.match(failed.error.message,/Coursework CSV returned HTTP 503/);
+});
+test('Coursework fetching is opt-in for direct and proxy mode, and old caches normalize absent catalog/references',async()=>{
+  assert.equal(PortfolioSheets.sourcesFor(config).length,2);
+  assert.equal(PortfolioSheets.sourcesFor(catalogConfig).length,3);
+  assert.deepEqual(PortfolioSheets.sourcesFor({...catalogConfig,proxyBaseUrl:'/api/sheets'},'https://neilmarquez.com'),['https://neilmarquez.com/api/sheets/experiences','https://neilmarquez.com/api/sheets/skills','https://neilmarquez.com/api/sheets/coursework']);
+  const storage=memory();await load(config,options(storage));
+  const entry=JSON.parse(storage.getItem(CACHE_KEY));delete entry.data.coursework;
+  for(const row of [...entry.data.skills,...entry.data.experiences])delete row.courseIds;
+  storage.setItem(CACHE_KEY,JSON.stringify(entry));
+  const result=await load(config,{storage,Papa,fetcher:async()=>{throw new Error('offline');}});
+  assert.equal(result.source,'cache');assert.deepEqual(result.data.coursework,[]);assert.ok(result.data.skills.every(s=>s.courseIds.length===0));
+});
+
+test('manual course names remain visible without URLs while migrating into Coursework',()=>{
+  const data=parse(edit(experiencesCsv,0,{relevant_courses:'Unified Engineering'}),edit(skillsCsv,1,{relevant_courses:'Course name without a link'}));
+  assert.deepEqual(data.experiences[0].courses,[{title:'Unified Engineering',url:''}]);
+  assert.deepEqual(data.skills[1].courses,[{title:'Course name without a link',url:''}]);
+});
+test('blank spreadsheet spacer columns are ignored but populated unnamed columns require a header',()=>{
+  const s=Papa.parse(skillsCsv,{header:false}).data;
+  const blank=Papa.unparse(s.map(row=>[...row,'']));assert.equal(parse(experiencesCsv,blank).skills.length,12);
+  s[1].push('Name | https://example.com');s[0].push('');
+  assert.throws(()=>parse(experiencesCsv,Papa.unparse(s)),/Skills row 1: Column 8 contains data but needs a header/);
 });
