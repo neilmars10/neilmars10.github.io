@@ -8,12 +8,12 @@
   const MAX_BYTES = 2_000_000;
   const fail = (sheet, row, message) => {throw new Error(`${sheet}${row ? ' row '+row : ''}: ${message}`);};
   const text = value => typeof value === 'string' ? value.trim() : '';
-  function parseCourses(value,row) {
+  function parseCourses(value,row,sheet='Experiences') {
     if (!value) return [];
-    if (value.length > 12000) fail('Experiences',row,'relevant_courses is too long.');
+    if (value.length > 12000) fail(sheet,row,'relevant_courses is too long.');
     return value.split(/\r?\n/).map(text).filter(Boolean).map(line=>{
       const separator=line.indexOf('|');
-      if(separator<1) fail('Experiences',row,'Use Course name | https://course-url in relevant_courses, one course per line.');
+      if(separator<1) fail(sheet,row,'Use Course name | https://course-url in relevant_courses, one course per line.');
       return {title:line.slice(0,separator).trim(),url:line.slice(separator+1).trim()};
     });
   }
@@ -45,6 +45,19 @@
       if (typeof value !== 'string' || value.length > max) fail(sheet,row,`Invalid ${name}.`);
       return value.trim();
     };
+    function validateCourses(values,sheet,row) {
+      // Accept saved content from before either optional courses column existed.
+      const courseValues=values ?? [];
+      if(!Array.isArray(courseValues) || courseValues.length>30) fail(sheet,row,'Use at most 30 relevant courses.');
+      return courseValues.map(course=>{
+        const title=field(course?.title,sheet,row,'course name',200);
+        const url=field(course?.url,sheet,row,'course URL',2000);
+        if(!title) fail(sheet,row,'Each relevant course needs a name.');
+        try {if(!['http:','https:'].includes(new URL(url).protocol)) throw new Error();}
+        catch {fail(sheet,row,'Each relevant course needs a full https:// or http:// URL.');}
+        return {title,url};
+      });
+    }
     const skills = input.skills.map(s=>{
       const row=s._row, id=identifier(s.id,'Skills',row);
       if (skillMap.has(id)) fail('Skills',row,'Duplicate ID: '+id);
@@ -54,7 +67,7 @@
       const description=field(s.description,'Skills',row,'description');
       const color=field(s.color,'Skills',row,'color',7);
       if (color && !/^#[0-9a-f]{6}$/i.test(color)) fail('Skills',row,'Color must be #RRGGBB or blank.');
-      const skill={id,name,parentId,description,color};
+      const skill={id,name,parentId,description,color,courses:validateCourses(s.courses,'Skills',row)};
       skillMap.set(id,skill);return skill;
     });
     // Check the entire hierarchy, including skills not used by an experience yet.
@@ -84,23 +97,13 @@
         try {if (!['http:','https:'].includes(new URL(link).protocol)) throw new Error();}
         catch {fail('Experiences',row,'Link must start with https:// or http://.');}
       }
-      // Missing courses also accepts saved content from before this optional column existed.
-      const courseValues=e.courses ?? [];
-      if(!Array.isArray(courseValues) || courseValues.length>30) fail('Experiences',row,'Use at most 30 relevant courses.');
-      const courses=courseValues.map(course=>{
-        const title=field(course?.title,'Experiences',row,'course name',200);
-        const url=field(course?.url,'Experiences',row,'course URL',2000);
-        if(!title) fail('Experiences',row,'Each relevant course needs a name.');
-        try {if(!['http:','https:'].includes(new URL(url).protocol)) throw new Error();}
-        catch {fail('Experiences',row,'Each relevant course needs a full https:// or http:// URL.');}
-        return {title,url};
-      });
+      const courses=validateCourses(e.courses,'Experiences',row);
       return {id,title,organization:field(e.organization,'Experiences',row,'organization',120),date,description:field(e.description,'Experiences',row,'description'),skillIds,link,courses};
     });
     return {version:2,skills,experiences};
   }
   function parseSheets(experiencesCsv, skillsCsv, Papa=globalThis.Papa) {
-    const skills=parseRows(skillsCsv,'Skills',Papa).map(s=>({...s,parentId:s.parent_id}));
+    const skills=parseRows(skillsCsv,'Skills',Papa).map(s=>({...s,parentId:s.parent_id,courses:parseCourses(s.relevant_courses,s._row,'Skills')}));
     const experiences=parseRows(experiencesCsv,'Experiences',Papa).filter(e=>{
       const publish=e.publish.toLowerCase();
       if (!['','yes','no','true','false'].includes(publish)) fail('Experiences',e._row,'Publish must be Yes, No, or blank.');

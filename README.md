@@ -57,7 +57,7 @@ Use **plain text containing the full URL** in this column. A spreadsheet hyperli
 Copy this exact header row (CSV):
 
 ```csv
-id,name,parent_id,description,color
+id,name,parent_id,description,color,relevant_courses
 ```
 
 | Column | What to enter |
@@ -67,6 +67,9 @@ id,name,parent_id,description,color
 | parent_id | Blank for a top-level branch; otherwise the ID of another Skills row. Parents may appear before or after their children. |
 | description | Optional explanation shown when the skill is selected, maximum 3,000 characters. |
 | color | Optional six-digit hex color such as `#3e8d9c`. Blank inherits the parent color, or an automatic color for a root. |
+| relevant_courses | Optional course links for this skill, using the same name, vertical bar, and full URL format as Experiences; one course per line in the same cell. |
+
+Add `relevant_courses` in **F1** of the existing Skills tab. Links appear directly in the selected skill’s detail panel. Blank cells hide the section, and omitting the entire column remains supported. These links belong to that exact skill; they are not inherited by parent or child skills. Relevant courses on supporting experiences still appear with those experiences.
 
 For example, `computing` (no parent) → `programming` (parent `computing`) → `matlab` (parent `programming`). An experience with `skill_ids=matlab` adds evidence to all three. Referencing multiple descendants does not double-count the experience on their shared parent. Adding another experience with `matlab` grows the existing node; adding a new skill row and referencing its ID creates a new node.
 

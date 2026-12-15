@@ -159,3 +159,31 @@ test('course links survive saved-data fallback and earlier caches without course
   const entry=JSON.parse(storage.getItem(CACHE_KEY));entry.data.experiences.forEach(e=>delete e.courses);storage.setItem(CACHE_KEY,JSON.stringify(entry));
   const old=await load(config,{storage,Papa,fetcher:offline});assert.equal(old.source,'cache');assert.ok(old.data.experiences.every(e=>e.courses.length===0));
 });
+
+test('skill course links reach the selected node without being inherited or altering experience links',()=>{
+  const data=parse(edit(experiencesCsv,0,{relevant_courses:'Experience course | https://example.com/experience'}),edit(skillsCsv,1,{relevant_courses:'Skill course, one | https://example.com/one?a=1&b=2\nSkill course two | https://example.com/two'}));
+  const tree=PortfolioTree.buildTree(data.skills,data.experiences);
+  assert.deepEqual(tree.map.get('aeroastro').courses,[{title:'Skill course, one',url:'https://example.com/one?a=1&b=2'},{title:'Skill course two',url:'https://example.com/two'}]);
+  assert.deepEqual(tree.map.get('aerospace').courses,[]);
+  assert.equal(data.experiences[0].courses[0].title,'Experience course');
+  const withoutColumn=rows(skillsCsv).map(({relevant_courses,...row})=>row);
+  assert.ok(parse(experiencesCsv,Papa.unparse(withoutColumn)).skills.every(skill=>skill.courses.length===0));
+});
+test('invalid skill course links identify the Skills row and preserve the last-good pair',async()=>{
+  const storage=memory();
+  await load(config,{storage,Papa,fetcher:feeds(experiencesCsv,edit(skillsCsv,1,{relevant_courses:'Skill course | https://example.com/course'}))});
+  const before=storage.getItem(CACHE_KEY);
+  for(const value of ['Name only','Name | javascript:alert(1)','Name | /relative',' | https://example.com']){
+    const bad=edit(skillsCsv,1,{relevant_courses:value});
+    assert.throws(()=>parse(experiencesCsv,bad),/Skills row 3:/);
+    const result=await load(config,{storage,Papa,fetcher:feeds(experiencesCsv,bad)});
+    assert.equal(result.source,'cache');assert.equal(result.data.skills[1].courses[0].title,'Skill course');
+    assert.equal(storage.getItem(CACHE_KEY),before);
+  }
+});
+test('older saved skills without courses remain valid during a feed outage',async()=>{
+  const storage=memory();await load(config,options(storage));
+  const entry=JSON.parse(storage.getItem(CACHE_KEY));entry.data.skills.forEach(skill=>delete skill.courses);storage.setItem(CACHE_KEY,JSON.stringify(entry));
+  const result=await load(config,{storage,Papa,fetcher:async()=>{throw new Error('offline');}});
+  assert.equal(result.source,'cache');assert.ok(result.data.skills.every(skill=>skill.courses.length===0));
+});
