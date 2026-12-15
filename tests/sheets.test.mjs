@@ -49,7 +49,7 @@ test('rejects missing/duplicate headers, HTML, malformed quoting and extra cells
   assert.throws(()=>parse(experiencesCsv.replace('title,','id,')),/unique/);
   assert.throws(()=>parse('<html>Sign in</html>'),/not an HTML/);
   assert.throws(()=>parse(experiencesCsv+'\n"unclosed'),/Quoted field unterminated/);
-  assert.throws(()=>parse(experiencesCsv+'\na,b,c,d,e,f,g,h,i'),/More values/);
+  assert.throws(()=>parse(experiencesCsv+'\na,b,c,d,e,f,g,h,i,j'),/More values/);
 });
 test('rejects duplicate IDs, broken skill references, invalid month and unsafe link',()=>{
   for(const [values,error] of [
@@ -132,4 +132,30 @@ test('static build contains Papa and runtime files but no old data or workbook',
     for(const f of ['sheet-data.js','site-config.js','tree-data.js'])assert.ok(files.includes(f));
     assert.ok((await fs.readFile(path.join(outputDirectory,'vendor/papaparse.min.js'),'utf8')).includes('Papa Parse'));
   }finally{await fs.rm(outputDirectory,{recursive:true,force:true});}
+});
+
+test('optional relevant_courses supports named links, multiline CSV and blank or absent columns',()=>{
+  const value='16.00 — Aerospace, design | https://example.com/course?a=1&b=2\n\nCourse "two" | https://example.com/second';
+  const data=parse(edit(experiencesCsv,0,{relevant_courses:value}));
+  assert.deepEqual(data.experiences[0].courses,[
+    {title:'16.00 — Aerospace, design',url:'https://example.com/course?a=1&b=2'},
+    {title:'Course "two"',url:'https://example.com/second'}
+  ]);
+  assert.deepEqual(data.experiences[1].courses,[]);
+  const oldRows=rows(experiencesCsv).map(({relevant_courses,...row})=>row);
+  assert.ok(parse(Papa.unparse(oldRows)).experiences.every(e=>e.courses.length===0));
+});
+test('invalid relevant course syntax and unsafe URLs reject an update with the sheet row',()=>{
+  for(const value of ['Course title','Course | javascript:alert(1)','Course | /relative',' | https://example.com','Course | ']){
+    assert.throws(()=>parse(edit(experiencesCsv,0,{relevant_courses:value})),/Experiences row 2:.*(?:relevant_courses|course)/);
+  }
+});
+test('course links survive saved-data fallback and earlier caches without courses still load',async()=>{
+  const storage=memory();
+  const data=await load(config,{storage,Papa,fetcher:feeds(edit(experiencesCsv,0,{relevant_courses:'Course | https://example.com/course'}))});
+  const offline=async()=>{throw new Error('offline');};
+  const fallback=await load(config,{storage,Papa,fetcher:offline});
+  assert.equal(fallback.source,'cache');assert.deepEqual(fallback.data.experiences[0].courses,data.data.experiences[0].courses);
+  const entry=JSON.parse(storage.getItem(CACHE_KEY));entry.data.experiences.forEach(e=>delete e.courses);storage.setItem(CACHE_KEY,JSON.stringify(entry));
+  const old=await load(config,{storage,Papa,fetcher:offline});assert.equal(old.source,'cache');assert.ok(old.data.experiences.every(e=>e.courses.length===0));
 });
