@@ -10,7 +10,7 @@ Content comes from two tabs in one Google Sheet. The browser fetches both publis
 4. Paste the two URLs into **site-config.js** as `experiencesCsvUrl` and `skillsCsvUrl`. Leave `proxyBaseUrl` empty for direct loading. Deploy this configuration once with the website code.
 5. Edit either tab whenever you want, then reload the website. Google may take a few minutes to republish changes. Existing open pages update when reloaded or when Retry is clicked after an error.
 
-**The configuration deliberately ships with empty URLs:** connect both tabs before deploying this migration to production, or the page will show an unavailable-data message. The CSV templates are import material, not a silent replacement for an unconnected sheet. Your profile introduction stays in index.html.
+**Neil's published sheet is connected in site-config.js:** Experiences uses `gid=0` and Skills uses `gid=1443987031`. Both feeds had valid headers but no content rows when checked on December 15, 2026. Import the template rows into the existing tabs (preserve these tabs and their IDs) before deploying to retain the current tree. For an existing tab, select cell A1 and use **File > Import > Upload > Replace data at selected cell** rather than creating/replacing tabs. The CSV templates are import material; empty published tabs intentionally produce an empty tree. Your profile introduction stays in index.html.
 
 Published CSVs are public. `publish=No` hides a row from the website, but the row is still visible in the published CSV; keep private notes elsewhere.
 
