@@ -8,6 +8,15 @@
   const MAX_BYTES = 2_000_000;
   const fail = (sheet, row, message) => {throw new Error(`${sheet}${row ? ' row '+row : ''}: ${message}`);};
   const text = value => typeof value === 'string' ? value.trim() : '';
+  function parseCourses(value,row) {
+    if (!value) return [];
+    if (value.length > 12000) fail('Experiences',row,'relevant_courses is too long.');
+    return value.split(/\r?\n/).map(text).filter(Boolean).map(line=>{
+      const separator=line.indexOf('|');
+      if(separator<1) fail('Experiences',row,'Use Course name | https://course-url in relevant_courses, one course per line.');
+      return {title:line.slice(0,separator).trim(),url:line.slice(separator+1).trim()};
+    });
+  }
   function parseRows(csv, sheet, Papa) {
     if (typeof csv !== 'string' || csv.length > MAX_BYTES || /^\s*</.test(csv)) fail(sheet,0,'Expected a published CSV, not an HTML page.');
     if (!Papa?.parse) throw new Error('Papa Parse is unavailable.');
@@ -75,7 +84,18 @@
         try {if (!['http:','https:'].includes(new URL(link).protocol)) throw new Error();}
         catch {fail('Experiences',row,'Link must start with https:// or http://.');}
       }
-      return {id,title,organization:field(e.organization,'Experiences',row,'organization',120),date,description:field(e.description,'Experiences',row,'description'),skillIds,link};
+      // Missing courses also accepts saved content from before this optional column existed.
+      const courseValues=e.courses ?? [];
+      if(!Array.isArray(courseValues) || courseValues.length>30) fail('Experiences',row,'Use at most 30 relevant courses.');
+      const courses=courseValues.map(course=>{
+        const title=field(course?.title,'Experiences',row,'course name',200);
+        const url=field(course?.url,'Experiences',row,'course URL',2000);
+        if(!title) fail('Experiences',row,'Each relevant course needs a name.');
+        try {if(!['http:','https:'].includes(new URL(url).protocol)) throw new Error();}
+        catch {fail('Experiences',row,'Each relevant course needs a full https:// or http:// URL.');}
+        return {title,url};
+      });
+      return {id,title,organization:field(e.organization,'Experiences',row,'organization',120),date,description:field(e.description,'Experiences',row,'description'),skillIds,link,courses};
     });
     return {version:2,skills,experiences};
   }
@@ -85,7 +105,7 @@
       const publish=e.publish.toLowerCase();
       if (!['','yes','no','true','false'].includes(publish)) fail('Experiences',e._row,'Publish must be Yes, No, or blank.');
       return !['no','false'].includes(publish);
-    }).map(e=>({...e,skillIds:e.skill_ids.split(/[;\n]/).map(text).filter(Boolean)}));
+    }).map(e=>({...e,skillIds:e.skill_ids.split(/[;\n]/).map(text).filter(Boolean),courses:parseCourses(e.relevant_courses,e._row)}));
     return validate({version:2,skills,experiences});
   }
   function sourcesFor(config, baseUrl) {

@@ -1,5 +1,5 @@
-id,title,organization,date,description,skill_ids,link,publish
-mit-education,MIT AeroAstro · Class of 2029,Massachusetts Institute of Technology,,Studying aeronautics and astronautics at MIT. Class of 2029.,aeroastro,https://www.linkedin.com/in/neilmarquez,Yes
-balloon-project,High-Altitude Balloon,MIT · 16.00,2025-12,"High-altitude balloon project, August–December 2025. More project details coming soon.",high-altitude-balloons,https://www.linkedin.com/in/neilmarquez,Yes
-matlab-certification,MATLAB Certified,MATLAB Coding,2024-05,MATLAB certification issued in May 2024.,matlab,https://www.linkedin.com/in/neilmarquez,Yes
-languages,Languages,,,English: native or bilingual proficiency. Chinese: professional working proficiency. Spanish: limited working proficiency.,english;chinese;spanish,https://www.linkedin.com/in/neilmarquez,Yes
+id,title,organization,date,description,skill_ids,link,publish,relevant_courses
+mit-education,MIT AeroAstro · Class of 2029,Massachusetts Institute of Technology,,Studying aeronautics and astronautics at MIT. Class of 2029.,aeroastro,https://www.linkedin.com/in/neilmarquez,Yes,
+balloon-project,High-Altitude Balloon,MIT · 16.00,2025-12,"High-altitude balloon project, August–December 2025. More project details coming soon.",high-altitude-balloons,https://www.linkedin.com/in/neilmarquez,Yes,
+matlab-certification,MATLAB Certified,MATLAB Coding,2024-05,MATLAB certification issued in May 2024.,matlab,https://www.linkedin.com/in/neilmarquez,Yes,
+languages,Languages,,,English: native or bilingual proficiency. Chinese: professional working proficiency. Spanish: limited working proficiency.,english;chinese;spanish,https://www.linkedin.com/in/neilmarquez,Yes,

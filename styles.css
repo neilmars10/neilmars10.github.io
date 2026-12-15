@@ -68,6 +68,10 @@ button[aria-pressed="true"] { font-weight: bold; }
 .experience-row h3 { margin: 0 0 5px; font-size: 19px; }
 .organization { margin: 0 0 12px; color: #555; font-size: 14px; }
 .description { white-space: pre-line; line-height: 1.5; margin-top: 8px; }
+.relevant-courses { margin:14px 0; font-size:14px; }
+.relevant-courses > p { margin:0 0 4px; font-weight:600; }
+.relevant-courses ul { margin:0; padding-left:20px; }
+.relevant-courses a { overflow-wrap:anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .experience-actions { display: flex; align-items: start; gap: 12px; font-size: 14px; }
 .experience-actions a { white-space: nowrap; }

@@ -21,7 +21,7 @@ Google’s [publishing instructions](https://support.google.com/docs/answer/1839
 Copy this exact header row (CSV):
 
 ```csv
-id,title,organization,date,description,skill_ids,link,publish
+id,title,organization,date,description,skill_ids,link,publish,relevant_courses
 ```
 
 | Column | What to enter |
@@ -35,7 +35,22 @@ id,title,organization,date,description,skill_ids,link,publish
 | link | Optional full `https://` or `http://` source/project URL. |
 | publish | `Yes` or blank includes the experience; `No` excludes it. `TRUE`/`FALSE` also work with Sheets checkboxes. |
 
-Only published experiences are validated for required content; a `No` row can be an unfinished draft. IDs must be unique among published experiences. Blank rows are ignored. All columns must exist even when optional cells are blank. Extra named columns are ignored.
+| relevant_courses | Optional course links, one per line in the same cell: `Course name \| https://course-url`. Blank hides the section entirely. |
+
+Only published experiences are validated for required content; a `No` row can be an unfinished draft. IDs must be unique among published experiences. Blank rows are ignored. The original eight columns must exist even when optional cells are blank. The new `relevant_courses` column can be omitted entirely, so your existing sheet continues to work. Extra named columns are ignored.
+
+### Adding relevant course links
+
+Add `relevant_courses` in **I1** of the existing Experiences tab (after publish). For each experience, list only courses relevant to it. Enter one course per line within the same cell, using a name, a vertical bar, and the full course-description URL:
+
+```text
+Course name | https://example.com/course-description
+Another course | https://example.com/another-course
+```
+
+Leave the cell blank if no course is relevant. The heading and links appear only on experiences with courses, including when viewing their evidence in the skill panel. Existing rows, sheets without this column, and saved browser data from earlier versions keep working. Course links do not create new skill nodes automatically.
+
+Use **plain text containing the full URL** in this column. A spreadsheet hyperlink attached to a display name is not a substitute for this text format; the website consumes the CSV values. The existing `link` column still controls the experience's “View source” link. HTML in descriptions or course names is displayed as text.
 
 ## Skills tab
 
