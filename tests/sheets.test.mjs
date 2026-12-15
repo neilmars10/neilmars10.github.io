@@ -15,7 +15,7 @@ const skillsCsv=await fs.readFile(new URL('../templates/Skills.csv',import.meta.
 const parse=(e=experiencesCsv,s=skillsCsv)=>parseSheets(e,s,Papa);
 const config={experiencesCsvUrl:'https://example.com/experiences.csv',skillsCsvUrl:'https://example.com/skills.csv'};
 const rows=csv=>Papa.parse(csv.trimEnd(),{header:true}).data;
-const edit=(csv,index,values)=>{const data=rows(csv);Object.assign(data[index],values);return Papa.unparse(data);};
+const edit=(csv,index,values)=>{const data=rows(csv);for(const row of data)for(const key of Object.keys(values))if(!(key in row))row[key]='';Object.assign(data[index],values);return Papa.unparse(data);};
 const memory=()=>{const map=new Map();return {getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value)};};
 const feeds=(e=experiencesCsv,s=skillsCsv)=>async(url,options)=>{
   assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');
@@ -205,8 +205,8 @@ test('Coursework supports IDs with dots/case, quoted multiline descriptions, opt
   assert.equal(data.coursework[1].url,'');
   assert.equal(parseCatalog(experiencesCsv,skillsCsv,edit(courseworkCsv,0,{date:''})).coursework[0].date,'');
 });
-test('Experiences and Skills reference the same catalog with deduplicated semicolon/newline course IDs',()=>{
-  const e=edit(experiencesCsv,0,{course_ids:'16.00-fall-2026;6.100A-iap-2026;16.00-fall-2026'});
+test('Experiences and Skills reference the same catalog with deduplicated semicolon/comma/newline course IDs',()=>{
+  const e=edit(experiencesCsv,0,{course_ids:'16.00-fall-2026, 6.100A-iap-2026;16.00-fall-2026'});
   const s=edit(skillsCsv,1,{course_ids:'6.100A-iap-2026\n16.00-fall-2026'});
   const data=parseCatalog(e,s);
   assert.deepEqual(data.experiences[0].courseIds,['16.00-fall-2026','6.100A-iap-2026']);
@@ -261,5 +261,5 @@ test('blank spreadsheet spacer columns are ignored but populated unnamed columns
   const s=Papa.parse(skillsCsv,{header:false}).data;
   const blank=Papa.unparse(s.map(row=>[...row,'']));assert.equal(parse(experiencesCsv,blank).skills.length,12);
   s[1].push('Name | https://example.com');s[0].push('');
-  assert.throws(()=>parse(experiencesCsv,Papa.unparse(s)),/Skills row 1: Column 8 contains data but needs a header/);
+  assert.throws(()=>parse(experiencesCsv,Papa.unparse(s)),/Skills row 1: Column 7 contains data but needs a header/);
 });

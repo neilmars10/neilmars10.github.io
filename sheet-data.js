@@ -9,7 +9,7 @@
   const MAX_BYTES = 2_000_000;
   const fail = (sheet, row, message) => {throw new Error(`${sheet}${row ? ' row '+row : ''}: ${message}`);};
   const text = value => typeof value === 'string' ? value.trim() : '';
-  const parseIds = value => text(value).split(/[;\n]/).map(text).filter(Boolean);
+  const parseIds = value => text(value).split(/[;,\n]/).map(text).filter(Boolean);
   function parseCourses(value,row,sheet='Experiences') {
     if (!value) return [];
     if (value.length > 12000) fail(sheet,row,'relevant_courses is too long.');

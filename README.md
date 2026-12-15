@@ -21,7 +21,7 @@ Google’s [publishing instructions](https://support.google.com/docs/answer/1839
 Copy this exact header row (CSV):
 
 ```csv
-id,title,organization,date,description,skill_ids,link,publish,relevant_courses,course_ids
+id,title,organization,date,description,skill_ids,link,publish,course_ids
 ```
 
 | Column | What to enter |
@@ -36,13 +36,13 @@ id,title,organization,date,description,skill_ids,link,publish,relevant_courses,c
 | publish | `Yes` or blank includes the experience; `No` excludes it. `TRUE`/`FALSE` also work with Sheets checkboxes. |
 
 | relevant_courses | Optional manual course links, one per line in the same cell: `Course name \| https://course-url`. Existing links remain supported. |
-| course_ids | Optional references to Coursework IDs, separated by semicolons or line breaks, e.g. `16.00-fall-2026;6.100A-iap-2026`. |
+| course_ids | Optional references to Coursework IDs, separated by semicolons, commas, or line breaks, e.g. `16.00-fall-2026;6.100A-iap-2026`. |
 
 Only published experiences are validated for required content; a `No` row can be an unfinished draft. IDs must be unique among published experiences. Blank rows are ignored. The original eight columns must exist even when optional cells are blank. The `relevant_courses` and `course_ids` columns can be omitted entirely, so your existing sheet continues to work. Extra named columns and completely blank spacer columns are ignored. An unnamed column containing data needs a header.
 
-### Adding relevant course links
+### Legacy manual course links (optional)
 
-Add `relevant_courses` in **I1** of the existing Experiences tab (after publish). For each experience, list only courses relevant to it. Enter one course per line within the same cell, using a name, a vertical bar, and the full course-description URL:
+For manual links instead of a catalog reference, add a `relevant_courses` column anywhere in Experiences. For each experience, list only courses relevant to it. Enter one course per line within the same cell, using a name, a vertical bar, and the full course-description URL:
 
 ```text
 Course name | https://example.com/course-description
@@ -58,7 +58,7 @@ Use **plain text containing the full URL** in this column. A plain course name w
 Copy this exact header row (CSV):
 
 ```csv
-id,name,parent_id,description,color,relevant_courses,course_ids
+id,name,parent_id,description,color,course_ids
 ```
 
 | Column | What to enter |
@@ -69,9 +69,9 @@ id,name,parent_id,description,color,relevant_courses,course_ids
 | description | Optional explanation shown when the skill is selected, maximum 3,000 characters. |
 | color | Optional six-digit hex color such as `#3e8d9c`. Blank inherits the parent color, or an automatic color for a root. |
 | relevant_courses | Optional manual course links for this skill, using the same name, vertical bar, and full URL format as Experiences; one course per line in the same cell. |
-| course_ids | Optional Coursework IDs for this exact skill, separated by semicolons or line breaks. |
+| course_ids | Optional Coursework IDs for this exact skill, separated by semicolons, commas, or line breaks. |
 
-Add `relevant_courses` in **F1** of the existing Skills tab. Links appear directly in the selected skill’s detail panel. Blank cells hide the section, and omitting the entire column remains supported. These links belong to that exact skill; they are not inherited by parent or child skills. Relevant courses on supporting experiences still appear with those experiences.
+For legacy manual links, add a `relevant_courses` column anywhere in Skills. Links appear directly in the selected skill’s detail panel. Blank cells hide the section, and omitting the entire column remains supported. These links belong to that exact skill; they are not inherited by parent or child skills. Relevant courses on supporting experiences still appear with those experiences.
 
 For example, `computing` (no parent) → `programming` (parent `computing`) → `matlab` (parent `programming`). An experience with `skill_ids=matlab` adds evidence to all three. Referencing multiple descendants does not double-count the experience on their shared parent. Adding another experience with `matlab` grows the existing node; adding a new skill row and referencing its ID creates a new node.
 
@@ -85,7 +85,7 @@ Create a third tab named **Coursework**, with this exact header row:
 id,course,link,description,date
 ```
 
-You can import the header-only [templates/Coursework.csv](templates/Coursework.csv). No courses are prefilled or claimed on your behalf. The existing published Coursework tab is already connected (`gid=1604241136`); it was empty when connected.
+You can import the header-only [templates/Coursework.csv](templates/Coursework.csv). No courses are prefilled or claimed on your behalf. The existing published Coursework tab is already connected (`gid=1604241136`); your initial catalog contains 21W.022, 21G.107 and 21G.702.
 
 | Column | What to enter |
 | --- | --- |
@@ -99,9 +99,9 @@ Publish **Coursework** as CSV using the same Google publishing menu. Paste its U
 
 Then reference the ID in an optional **course_ids** column:
 
-- **Experiences:** add `course_ids` in **J1**, after the existing `relevant_courses` column.
-- **Skills:** add `course_ids` in **G1**, after the existing `relevant_courses` column.
-- Enter one ID or multiple IDs separated by semicolons, such as `16.00-fall-2026;6.100A-iap-2026`. Both IDs must match rows you have added to Coursework.
+- **Experiences:** add `course_ids` in **I1**, after `publish`.
+- **Skills:** add `course_ids` in **F1**, after `color`.
+- Enter one ID or multiple IDs separated by semicolons or commas, such as `16.00-fall-2026;6.100A-iap-2026`. Both IDs must match rows you have added to Coursework.
 
 Columns are located by header, so these positions are suggestions based on the current template; you may put `course_ids` elsewhere in row 1. The older `relevant_courses` column remains optional. When migrating a manual course link, add the matching course ID and clear its old manual link to avoid displaying the course twice.
 
