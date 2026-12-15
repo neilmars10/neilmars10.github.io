@@ -1,0 +1,13 @@
+id,name,parent_id,description,color
+aerospace,Aerospace,,,
+aeroastro,AeroAstro,aerospace,,
+flight-projects,Flight projects,aerospace,,
+high-altitude-balloons,High-altitude balloons,flight-projects,,
+computing,Computing,,,
+programming,Programming,computing,,
+matlab,MATLAB,programming,,
+communication,Communication,,,
+languages,Languages,communication,,
+english,English,languages,,
+chinese,Chinese,languages,,
+spanish,Spanish,languages,,
